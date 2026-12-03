@@ -838,3 +838,8 @@ msgstr "Suavização"
 #: src/ui_common.py
 msgid "Slight"
 msgstr "Leve"
+
+#. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
+#: src/about_info.py:86
+msgid "translator-credits"
+msgstr ""

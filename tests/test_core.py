@@ -695,9 +695,10 @@ def test_every_language_translates_every_message():
                 used.add(node.args[0].value)
     for path in sorted((ROOT / "po").glob("*.po")):
         catalog = i18n.load_po(path)
-        missing = used - set(catalog)
+        optional = {"translator-credits"}  # empty until a translator puts a name in: then it shows under Credits
+        missing = used - optional - set(catalog)
         assert not missing, (path.name, missing)
-        for msgid in used:
+        for msgid in used - optional:
             same = lambda a, b: re.findall(r"\{\w+\}", a) == re.findall(r"\{\w+\}", b) and a[-1:].isspace() == b[-1:].isspace()
             assert same(msgid, catalog[msgid]), (path.name, msgid, catalog[msgid])
     assert len(list((ROOT / "po").glob("*.po"))) == 9

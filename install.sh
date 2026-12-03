@@ -104,6 +104,7 @@ install_files() {
   sed -i "1s|^#!.*|#!$PYTHON|" "$APP_DIR/nfoglow.py"    # the installed program runs with the system's Python; the checkout (and the Flatpak) keep env python3
   cp "$SRC"/data/music/* "$APP_DIR/music/"               # the built-in chiptunes (CC BY 4.0, see their README)
   cp "$SRC"/data/fonts/* "$APP_DIR/fonts/"               # the DOS font (CC BY-SA 4.0, see its README); only NfoGlow uses it
+  mkdir -p "$DATA/metainfo" && cp "$SRC/data/$APP_ID.metainfo.xml" "$DATA/metainfo/"   # also the source of "What's New" in the About dialog
   chmod +x "$APP_DIR/nfoglow.py" "$APP_DIR/install.sh"
   ln -sf "$APP_DIR/nfoglow.py" "$LAUNCHER"
 }
@@ -170,7 +171,7 @@ MSG
 remove_files()    { rm -rf "$APP_DIR" "$LAUNCHER"; }
 remove_settings() { rm -rf "$CONFIG_DIR"; }
 remove_desktop() {
-  rm -f "$DATA/applications/$APP_ID.desktop" "$DATA/mime/packages/$APP_ID.xml"
+  rm -f "$DATA/applications/$APP_ID.desktop" "$DATA/mime/packages/$APP_ID.xml" "$DATA/metainfo/$APP_ID.metainfo.xml"
   find "$DATA/icons/hicolor" -name "$APP_ID*" -delete 2>/dev/null || true
   if [ -f "$CONFIG_HOME/mimeapps.list" ]; then   # the default-app entries `xdg-mime default` made
     sed -i --follow-symlinks "/^\(text\/x-nfo\|text\/x-ansi\|application\/x-srr\)=$APP_ID\.desktop;\?\$/d" "$CONFIG_HOME/mimeapps.list"

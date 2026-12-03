@@ -17,7 +17,8 @@ __version__ = "1.1.5"
 APP_ID = "io.github.digitgram.NfoGlow"
 AUTHOR = "DigitGram"
 COPYRIGHT = "© 2026 DigitGram"
-WEBSITE = "https://github.com/DigitGram/nfoglow"
+REPO = "https://github.com/DigitGram/nfoglow"
+WEBSITE = "https://digitgram.github.io/nfoglow/"
 
 BASE_PX = 16          # font size at 100 % zoom
 FONT = "DejaVu Sans Mono"

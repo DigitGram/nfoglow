@@ -351,13 +351,25 @@ class App(SettingsDialog, Adw.Application):
         d = Adw.AboutDialog(
             application_name="NfoGlow", application_icon=core.APP_ID, version=core.__version__,
             developer_name=core.AUTHOR, developers=[core.AUTHOR], copyright=core.COPYRIGHT,
-            license_type=Gtk.License.GPL_3_0, website=core.WEBSITE, issue_url=core.WEBSITE + "/issues",
+            license_type=Gtk.License.GPL_3_0, website=core.WEBSITE, issue_url=core.REPO + "/issues", support_url=core.REPO + "/discussions",
             comments=_("A viewer for NFO and ANSI art, the way the scene meant it: crisp block graphics with an "
                        "optional soft glow, CP437 out of the box, clickable links and a text-only view."))
         d.add_acknowledgement_section(_("Inspired by"), ["iNFekt https://github.com/syndicodefront/infekt"])
         d.add_acknowledgement_section(_("Thank you for the music"),
                                       ["Stennish https://soundcloud.com/autistgamer1337/sets/chiptunes"])
         d.add_credit_section(_("Music (CC BY 4.0)"), ["Stennish https://soundcloud.com/autistgamer1337/sets/chiptunes"])
+        d.add_credit_section(_("DOS font") + " (CC BY-SA 4.0)", ["VileR https://int10h.org/oldschool-pc-fonts/"])
+        # the bundled works and their licences (CC asks for the name, the source and the licence): see data/music and data/fonts
+        d.add_legal_section("PxPlus IBM VGA 8x16", "© 2016-2020 VileR", Gtk.License.CUSTOM,
+                            '<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>')
+        d.add_legal_section("Chiptunes", "© 2020-2021 Stennish", Gtk.License.CUSTOM,
+                            '<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>')
+        import about_info
+        here = os.path.dirname(os.path.abspath(__file__))
+        # beside the program: ../metainfo (.deb, Flatpak, install.sh), ../data in a checkout
+        notes = next(filter(None, (about_info.metainfo_notes(os.path.join(here, "..", folder, core.APP_ID + ".metainfo.xml"), core.__version__)
+                                   for folder in ("metainfo", "data"))), None)
+        about_info.fill(d, "NfoGlow", core.__version__, __file__, notes)
         d.present(self.get_active_window())
         import ui_about   # imported late: nothing of it runs unless the About dialog is opened
         import ui_about_art

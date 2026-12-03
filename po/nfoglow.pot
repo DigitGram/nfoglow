@@ -3,6 +3,10 @@ msgstr ""
 "Project-Id-Version: NfoGlow\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 
+#: src/about_info.py
+msgid "translator-credits"
+msgstr ""
+
 #: src/ui_about.py
 msgid "Mascot"
 msgstr ""
@@ -45,6 +49,10 @@ msgstr ""
 
 #: src/ui_app.py
 msgid "A viewer for NFO and ANSI art, the way the scene meant it: crisp block graphics with an optional soft glow, CP437 out of the box, clickable links and a text-only view."
+msgstr ""
+
+#: src/ui_app.py
+msgid "DOS font"
 msgstr ""
 
 #: src/ui_app.py
@@ -500,6 +508,10 @@ msgid "Music"
 msgstr ""
 
 #: src/ui_settings.py
+msgid "Updates"
+msgstr ""
+
+#: src/ui_settings.py
 msgid "Appearance"
 msgstr ""
 
@@ -617,10 +629,6 @@ msgstr ""
 
 #: src/ui_settings.py
 msgid "Red and blue edges, like an old CRT or a VHS tape"
-msgstr ""
-
-#: src/ui_settings.py
-msgid "DOS font"
 msgstr ""
 
 #: src/ui_settings.py
@@ -817,10 +825,6 @@ msgstr ""
 
 #: src/ui_settings.py
 msgid "Other"
-msgstr ""
-
-#: src/ui_settings.py
-msgid "Updates"
 msgstr ""
 
 #: src/ui_settings.py

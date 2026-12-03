@@ -838,3 +838,8 @@ msgstr "平滑程度"
 #: src/ui_common.py
 msgid "Slight"
 msgstr "轻微"
+
+#. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
+#: src/about_info.py:86
+msgid "translator-credits"
+msgstr ""
