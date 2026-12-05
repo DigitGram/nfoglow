@@ -99,6 +99,7 @@ def parse_ansi(text, width=None):
     width = width or 80
     grid = {}
     r = c = 0
+    cut = False   # something was written below the last row
     fg, bg, bold, blink, inverse, saved = 7, 0, False, False, False, (0, 0)
     for m in _TOKEN.finditer(text):
         if m[3] is not None:
@@ -112,9 +113,12 @@ def parse_ansi(text, width=None):
             elif ch >= " ":
                 if c >= width:
                     r, c = r + 1, 0
-                f = VGA[fg + 8] if isinstance(fg, int) and bold and fg < 8 else (VGA[fg] if isinstance(fg, int) else fg)
-                b = VGA[bg + 8] if isinstance(bg, int) and blink and bg < 8 else (VGA[bg] if isinstance(bg, int) else bg)
-                grid[r, c] = (ch, *((b, f) if inverse else (f, b)))
+                if r < MAX_ROWS:
+                    f = VGA[fg + 8] if isinstance(fg, int) and bold and fg < 8 else (VGA[fg] if isinstance(fg, int) else fg)
+                    b = VGA[bg + 8] if isinstance(bg, int) and blink and bg < 8 else (VGA[bg] if isinstance(bg, int) else bg)
+                    grid[r, c] = (ch, *((b, f) if inverse else (f, b)))
+                else:
+                    cut = True   # not kept: a 4 MB file would hold hundreds of MB of cells nobody sees
                 c += 1
             continue
         # [:9]: int() raises on more than 4300 digits
@@ -151,11 +155,11 @@ def parse_ansi(text, width=None):
                         fg, bg = (col, bg) if a == 38 else (fg, col)
                 i += 1
         elif cmd == "A": r = max(0, r - n)
-        elif cmd == "B": r = min(r + n, MAX_ROWS - 1)
+        elif cmd == "B": r += n
         elif cmd == "C": c = min(width - 1, c + n)
         elif cmd == "D": c = max(0, c - n)
         elif cmd in "Hf":
-            r, c = (min(max(args[0] - 1, 0), MAX_ROWS - 1) if args else 0), (max(args[1] - 1, 0) if len(args) > 1 else 0)
+            r, c = (max(args[0] - 1, 0) if args else 0), (max(args[1] - 1, 0) if len(args) > 1 else 0)
         elif cmd == "s": saved = (r, c)
         elif cmd == "u": r, c = saved
     widths = {}
@@ -163,7 +167,7 @@ def parse_ansi(text, width=None):
         widths[y] = max(widths.get(y, 0), x + 1)
     lines, colors = [], []
     default, left = (VGA[7], VGA[0]), MAX_CELLS
-    for y in range(min(max(widths, default=-1) + 1, MAX_ROWS)):
+    for y in range(MAX_ROWS if cut else max(widths, default=-1) + 1):
         left -= widths.get(y, 0)
         if left < 0:   # 25 times a full 80-column ANSI: only a file made to blow up gets here
             break

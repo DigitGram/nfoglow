@@ -178,6 +178,22 @@ def test_huge_pages_stay_cheap():
     assert len(decode.parse_ansi("\x1b[0m" + "\n" * 50000 + "x")[0]) == decode.MAX_ROWS
     lines = decode.parse_ansi("\x1b[0m" + "\n".join(str(i) for i in range(12000)))[0]
     assert lines[-1] == "9999"   # cut after MAX_ROWS lines, not the rest piled into the last one
+    lines = decode.parse_ansi("a\x1b[20000;1Hb\x1b[A\x1b[20000Bc")[0]
+    assert len(lines) == decode.MAX_ROWS and lines[-1] == ""   # cursor jumps past the end are cut too
+
+
+def test_ansi_below_the_last_row_takes_no_memory():
+    import tracemalloc
+    from unittest import mock
+    text = ("x" * 79 + "\n") * 2000
+    with mock.patch.object(decode, "MAX_ROWS", 10):
+        tracemalloc.start()
+        try:
+            lines = decode.parse_ansi(text)[0]
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+    assert len(lines) == 10 and peak < 2_000_000, peak
     page = pages.Page(CFG)
     page.set_text("\n".join(["█ logo", *["text"] * 1400, "x" * 2000]))
     assert page.height <= pages.MAX_IMAGE and page._blurred(core.THEMES["light"][2], None, 5.0) is None
