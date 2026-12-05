@@ -95,6 +95,11 @@
     <color type="primary" scheme_preference="dark">#1d2340</color>
   </branding>
   <releases>
+    <release version="1.2" date="2026-12-05">
+      <description>
+        <p>The About dialog has two new pages, What's New and Troubleshooting, which lists the version details for a bug report. It also links the project website and GitHub Discussions and shows the licenses of the DOS font and the music. Long ANSI files are now cut after 10,000 lines instead of ending in one garbled line.</p>
+      </description>
+    </release>
     <release version="1.1.5" date="2026-11-27">
       <description>
         <p>Selecting text by dragging now scrolls along when the pointer gets close to the edge of the window, also in a maximized window; before it only scrolled once the pointer was outside of it. Updates have their own page in the preferences.</p>
