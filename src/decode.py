@@ -12,7 +12,7 @@ from core import VGA, is_art
 NFO_SUFFIXES = (".nfo", ".diz", ".ans", ".asc")
 BROWSE_SUFFIXES = (*NFO_SUFFIXES, ".srr")   # what the arrow keys step through in a folder
 MAX_MEMBER = 4 * 1024 * 1024   # largest NFO read from a ZIP; guards against zip bombs
-MAX_ROWS = 10000               # ANSI cursor moves stop here, so a bad file cannot make millions of lines
+MAX_ROWS = 10000               # ANSI art ends here, so a bad file cannot make millions of lines
 MAX_CELLS = 2_000_000          # ANSI lines end here: a SAUCE width of 65535 times 10000 rows would fill the memory
 
 
@@ -104,14 +104,14 @@ def parse_ansi(text, width=None):
         if m[3] is not None:
             ch = m[3]
             if ch == "\n":
-                r, c = min(r + 1, MAX_ROWS - 1), 0
+                r, c = r + 1, 0   # not held at the last row: what lies below MAX_ROWS is cut, not piled into one line
             elif ch == "\r":
                 c = 0
             elif ch == "\t":
                 c = min(width - 1, (c // 8 + 1) * 8)
             elif ch >= " ":
                 if c >= width:
-                    r, c = min(r + 1, MAX_ROWS - 1), 0
+                    r, c = r + 1, 0
                 f = VGA[fg + 8] if isinstance(fg, int) and bold and fg < 8 else (VGA[fg] if isinstance(fg, int) else fg)
                 b = VGA[bg + 8] if isinstance(bg, int) and blink and bg < 8 else (VGA[bg] if isinstance(bg, int) else bg)
                 grid[r, c] = (ch, *((b, f) if inverse else (f, b)))
@@ -163,7 +163,7 @@ def parse_ansi(text, width=None):
         widths[y] = max(widths.get(y, 0), x + 1)
     lines, colors = [], []
     default, left = (VGA[7], VGA[0]), MAX_CELLS
-    for y in range(max(widths, default=-1) + 1):
+    for y in range(min(max(widths, default=-1) + 1, MAX_ROWS)):
         left -= widths.get(y, 0)
         if left < 0:   # 25 times a full 80-column ANSI: only a file made to blow up gets here
             break

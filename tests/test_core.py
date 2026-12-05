@@ -176,6 +176,8 @@ def test_double_encoded_cp437_is_repaired():
 def test_huge_pages_stay_cheap():
     """A newline flood stays within MAX_ROWS; one very long line on a long page gets no glow and no PNG."""
     assert len(decode.parse_ansi("\x1b[0m" + "\n" * 50000 + "x")[0]) == decode.MAX_ROWS
+    lines = decode.parse_ansi("\x1b[0m" + "\n".join(str(i) for i in range(12000)))[0]
+    assert lines[-1] == "9999"   # cut after MAX_ROWS lines, not the rest piled into the last one
     page = pages.Page(CFG)
     page.set_text("\n".join(["█ logo", *["text"] * 1400, "x" * 2000]))
     assert page.height <= pages.MAX_IMAGE and page._blurred(core.THEMES["light"][2], None, 5.0) is None
