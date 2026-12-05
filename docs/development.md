@@ -31,6 +31,7 @@ Everything is in `src/`:
 | `ui_sidebar.py`, `ui_settings.py` | The effects sidebar and the preferences dialog |
 | `ui_common.py` | Names and tables the UI parts share |
 | `ui_about.py`, `ui_about_art.py` | Artwork of the About dialog |
+| `about_info.py` | The Troubleshooting and What's New pages of the About dialog (the same file in TrustCopy and HashTally) |
 
 Besides: `data/` (desktop entry, file types, metainfo, icons, the built-in music and the DOS font, each with its
 licence), `po/` (translations), `flatpak/` (the Flatpak recipe), `tools/` (`update_pot.py` rewrites `po/nfoglow.pot`
