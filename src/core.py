@@ -49,6 +49,14 @@ DEFAULTS = {"theme": "light", "font": FONT, "zoom": 100, "soft": True, "glow": 3
 COLOUR = re.compile(r"#[0-9a-fA-F]{6}")
 
 
+def metainfo_paths(here):
+    """Where the AppStream file can be, for the program in the folder `here`: ../metainfo (.deb, Flatpak, install.sh),
+    ../data in a checkout, or the data folder, where install.sh puts it even if its program folder is a symlink."""
+    name = APP_ID + ".metainfo.xml"
+    return [os.path.join(here, "..", "metainfo", name), os.path.join(here, "..", "data", name),
+            os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "metainfo", name)]
+
+
 def load_settings(choices=None):
     """choices: {setting: allowed values} (the UI's lists). A value not among them goes back to its default: a
     hand-edited file or another version's option must not stop the start."""

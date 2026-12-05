@@ -366,9 +366,7 @@ class App(SettingsDialog, Adw.Application):
                             '<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>')
         import about_info
         here = os.path.dirname(os.path.abspath(__file__))
-        # beside the program: ../metainfo (.deb, Flatpak, install.sh), ../data in a checkout
-        notes = next(filter(None, (about_info.metainfo_notes(os.path.join(here, "..", folder, core.APP_ID + ".metainfo.xml"), core.__version__)
-                                   for folder in ("metainfo", "data"))), None)
+        notes = next(filter(None, (about_info.metainfo_notes(path, core.__version__) for path in core.metainfo_paths(here))), None)
         about_info.fill(d, "NfoGlow", core.__version__, __file__, notes)
         d.present(self.get_active_window())
         import ui_about   # imported late: nothing of it runs unless the About dialog is opened

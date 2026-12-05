@@ -905,12 +905,35 @@ def test_about_fill_shows_whats_new_only_with_notes():
     dialog.set_release_notes_version.assert_called_once_with("1.0")
     dialog.set_release_notes.assert_called_once_with("<p>New.</p>")
 
+# NfoGlow only: its What's New page comes from the AppStream file.
+def test_metainfo_is_found_behind_a_symlinked_program_folder():
+    import os
+    from unittest import mock
+    with tempfile.TemporaryDirectory() as folder:
+        program, share = os.path.join(folder, "dotfiles", "nfoglow"), os.path.join(folder, "share")
+        os.makedirs(program)
+        os.makedirs(os.path.join(share, "metainfo"))
+        installed = Path(share, "metainfo", core.APP_ID + ".metainfo.xml")
+        installed.write_text("<component/>")
+        with mock.patch.dict(os.environ, {"XDG_DATA_HOME": share}):
+            assert [p for p in core.metainfo_paths(program) if os.path.exists(p)] == [str(installed)]
 
-if __name__ == "__main__":
-    for name, fn in list(globals().items()):
-        if name.startswith("test_"):
-            fn()
-            print("ok", name)
+
+def test_metainfo_notes():
+    """Also fails when a version is bumped without its <release> notes."""
+    if about_info is None:
+        return
+    shipped = ROOT / "data" / (core.APP_ID + ".metainfo.xml")
+    assert about_info.metainfo_notes(shipped, core.__version__)
+    assert about_info.metainfo_notes(shipped, "0.0") is None
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder, "a.xml")
+        path.write_text('<component><releases><release version="1"><description><p>New.</p><p xml:lang="de">Neu.</p>'
+                        '</description></release></releases></component>')
+        assert about_info.metainfo_notes(path, "1") == "<p>New.</p>"
+        path.write_text("<component>")
+        assert about_info.metainfo_notes(path, "1") is None
+        assert about_info.metainfo_notes(Path(folder, "missing.xml"), "1") is None
 
 
 def test_update_check():
@@ -950,3 +973,10 @@ def test_update_check():
 def test_clean_text_keeps_letter_spaced_text():
     lines = ["  F o r e v e r   I m m o r t a l", "  o  o", "  + +", "  a b c"]
     assert core.clean_text(lines, dedent=False) == "F o r e v e r   I m m o r t a l"
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
+            print("ok", name)
