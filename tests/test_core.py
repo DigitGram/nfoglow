@@ -364,6 +364,8 @@ def test_all_nfos_of_a_zip():
         assert [decode.read_member(path, m)[0] for m in enumerate(names)] == [b"a", b"new", b"old", b"diz"]
         pack(("r/cd1/a.nfo", b"cd1"), ("r/release.nfo", b"main"), ("r/file_id.diz", b"diz"))
         assert decode.read_member(path)[2] == ["r/release.nfo", "r/cd1/a.nfo", "r/file_id.diz"]   # the main folder first
+        pack(("__MACOSX/._release.nfo", b"junk"), ("release.nfo", b"main"))
+        assert decode.read_member(path)[2] == ["release.nfo"]
         pack(("proof\\a.nfo", b"proof"), ("release.nfo", b"main"))   # a path from DOS
         assert decode.read_member(path, (1, "proof/a.nfo")) == (b"proof", "pack.zip › a.nfo", ["release.nfo", "proof/a.nfo"], 1)
         pack(("0.nfo", b"0"), ("cd2/a.NFO", b"a2"))   # changed on disk: the same NFO is found by its name

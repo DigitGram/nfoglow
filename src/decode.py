@@ -208,7 +208,8 @@ def _nfos(entries):
     entries = [(name.replace("\\", "/"), entry) for name, entry in entries]   # old DOS packers wrote cd1\a.nfo
     def rank(name):   # by its ending, not os.path.splitext: a member named ".nfo" has no extension there
         return next((i for i, s in enumerate(NFO_SUFFIXES) if name.lower().endswith(s)), None)
-    return sorted((e for e in entries if rank(e[0]) is not None),
+    # __MACOSX: what macOS puts into a ZIP beside each file, with the same ending but no text in it
+    return sorted((e for e in entries if rank(e[0]) is not None and not e[0].startswith("__MACOSX/")),
                   key=lambda e: (rank(e[0]), e[0].count("/"), e[0].lower()))
 
 
