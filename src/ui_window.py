@@ -23,6 +23,7 @@ from ui_view import View  # noqa: E402
 
 
 MENU_MAX = 500      # NFOs listed in the menu of an archive: with thousands, GTK takes seconds for every change
+WHEEL_PX = 40       # this many touchpad pixels count as one click of the mouse wheel
 C64_FRAME = 0.075   # the light blue border of the C64 theme: this share of the window width on every side, like the
 #                    original (about 8 % of the screen width), so it keeps its proportions at any zoom or window size
 
@@ -162,6 +163,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         self.add_action(a)
         self._zoom_before_fit = None
         self._margin = 0   # the C64 border now around the view
+        self._wheel_rest = 0.0   # Ctrl+scroll that does not make a whole zoom step yet
         self._animate_update()
         # keep fitting while the window is resized
         self.scroller.get_hadjustment().connect("notify::page-size", self._resized)
@@ -795,8 +797,14 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
 
     def _wheel(self, ctl, _dx, dy):
         if not ctl.get_current_event_state() & Gdk.ModifierType.CONTROL_MASK:
+            self._wheel_rest = 0.0
             return False
-        self.zoom_step(-1 if dy > 0 else 1)
+        # a touchpad sends many small moves (in pixels), a fine mouse wheel parts of a click
+        self._wheel_rest += dy / WHEEL_PX if ctl.get_unit() == Gdk.ScrollUnit.SURFACE else dy
+        steps = int(self._wheel_rest)
+        self._wheel_rest -= steps
+        for _i in range(abs(steps)):
+            self.zoom_step(-1 if steps > 0 else 1)
         return True
 
     # ------------------------------------------------------------ search

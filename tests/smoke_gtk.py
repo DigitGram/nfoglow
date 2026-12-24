@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT / "src"))
 import music  # noqa: E402
 from i18n import _  # noqa: E402
 import ui_app  # noqa: E402
-from gi.repository import Adw, Gio, GLib, Gst, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, Gst, Gtk  # noqa: E402
 from ui_common import ANIMATIONS, OPENINGS, SUB_SETTINGS  # noqa: E402
 
 DEMO = str(ROOT / "docs" / "demo.nfo")
@@ -200,6 +200,16 @@ class Smoke(ui_app.App):
             other[0]._opened(chosen, None)
             if other[0].page.rows or other[0].path:
                 raise AssertionError("a closed window opened a file")
+        def touchpad_zooms_step_by_step():
+            ctl = mock.Mock()
+            ctl.get_current_event_state.return_value = Gdk.ModifierType.CONTROL_MASK
+            for unit, dy, percent in ((Gdk.ScrollUnit.WHEEL, 1, 90), (Gdk.ScrollUnit.WHEEL, .125, 90), (Gdk.ScrollUnit.SURFACE, 5, 90)):
+                w.zoom_to(100)
+                ctl.get_unit.return_value = unit
+                for _i in range({1: 1, .125: 8, 5: 8}[dy]):
+                    w._wheel(ctl, 0, dy)
+                if round(w.page.zoom * 100) != percent:
+                    raise AssertionError(f"Ctrl+scroll by {dy} ({unit}): {w.page.zoom}")
         def a_failed_update_check_shows_in_the_dialog():
             dialog = Adw.PreferencesDialog()
             page, group = Adw.PreferencesPage(), Adw.PreferencesGroup()
@@ -467,6 +477,7 @@ class Smoke(ui_app.App):
             text_keys_stay_in_the_search_field,
             a_random_look_is_saved_only_when_kept,
             lambda: w.split.set_show_sidebar(True),
+            touchpad_zooms_step_by_step,
             export_spares_the_open_file,
             lambda: alerts[-1].emit("response", "again"),
             another_name_opens_the_save_dialog_again,
