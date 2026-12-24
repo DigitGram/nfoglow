@@ -38,7 +38,7 @@ class App(SettingsDialog, Adw.Application):
         self.player = None              # music.Player, made when music is first switched on
         self._announced = None          # track note waiting for a window
         self.saved_look = None          # while a rolled look is shown: the look in the settings, to keep on disk
-        self.looks_before = []          # for Undo: the look before each change by hand (a style click is one change)
+        self.looks_before = []          # for Undo: (look, on trial?) before each change by hand (a style click is one)
         self._undoing = False
         self.update_found = None        # (version, page) of a newer release, once one was found
 
@@ -269,6 +269,8 @@ class App(SettingsDialog, Adw.Application):
         if self.saved_look is None and key in LOOK and not rolled and self._sidebar_open():
             self.saved_look = {k: self.cfg[k] for k in LOOK}   # a change at the sidebar is a trial until it is kept
         self.cfg[key] = value
+        if self.saved_look is not None and key in LOOK and not (rolled or self._undoing or self._sidebar_open()):
+            next(w for w in self.get_windows() if isinstance(w, Window)).split.set_show_sidebar(True)   # where Keep is
         self._save()
         if key in LOOK:
             self._show_look_state()
@@ -423,7 +425,7 @@ class App(SettingsDialog, Adw.Application):
     def apply_look(self, look):
         """A look from a shared code: all of it is one step on the Undo list (see _remember_look). The Custom
         colours come first, the theme before the ramp, so that a ramp in the code wins over the theme's own.
-        Like a rolled look it is on trial until kept (the Keep card), whether or not the sidebar is open."""
+        Like a rolled look it is on trial until kept (the Keep card); the window opens the sidebar for it."""
         self._remember_look()
         if self.saved_look is None:
             self.saved_look = {k: self.cfg[k] for k in LOOK}
@@ -461,16 +463,20 @@ class App(SettingsDialog, Adw.Application):
         self._grouping = True
         # high priority: with moving effects on a slow computer the main loop may never be idle
         GLib.idle_add(lambda: setattr(self, "_grouping", False), priority=GLib.PRIORITY_HIGH)
-        self.looks_before = [*self.looks_before[-49:], copy.deepcopy(look or {k: self.cfg[k] for k in LOOK})]
+        self.looks_before = [*self.looks_before[-49:],
+                             (copy.deepcopy(look or {k: self.cfg[k] for k in LOOK}), self.saved_look is not None)]
         self._show_look_state()
 
     def undo(self):
         """Back to the look before the last change by hand."""
         if not self.looks_before:
             return
+        look, trial = self.looks_before.pop()
+        if trial and self.saved_look is None:   # it was not kept, so it must not get into the settings now
+            self.saved_look = {k: self.cfg[k] for k in LOOK}
         self._undoing = True
         try:
-            for key, value in self.looks_before.pop().items():
+            for key, value in look.items():
                 self.change(key, value)
         finally:
             self._undoing = False

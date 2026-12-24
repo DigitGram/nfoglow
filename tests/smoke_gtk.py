@@ -158,6 +158,34 @@ class Smoke(ui_app.App):
             if any(self.get_accels_for_action(a) for a in ("win.select-all", "win.copy", "app.undo")):
                 raise AssertionError("an accelerator of the app takes this key away from the text fields")
             w.search.set_search_mode(False)
+        def a_random_look_is_saved_only_when_kept():
+            def click(step):
+                self._grouping = False   # each one a click of its own, an own step for Undo
+                step()
+            def disk_is(expected, why):
+                if look_on_disk() != expected:
+                    raise AssertionError(why)
+            undo_list, before, shown = self.looks_before, look_on_disk(), {k: self.cfg[k] for k in ui_app.LOOK}
+            click(self.roll_look)
+            click(lambda: self.change("custom", {**shown["custom"], "bg": "#654321"}))
+            disk_is(before, "a color picked on top of a random look should wait for Keep")
+            if not w.split.get_show_sidebar():
+                raise AssertionError("the sidebar with the Keep card should open")
+            self.keep_look()
+            kept = look_on_disk()
+            self.undo()
+            self.undo()
+            disk_is(kept, "Undo should not throw away the look that was kept")
+            self.undo_look()
+            click(self.roll_look)
+            click(self.undo_look)
+            w.split.set_show_sidebar(False)
+            self.undo()
+            disk_is(kept, "Undo should not save a random look that nobody kept")
+            self.undo_look()
+            self.looks_before = [*undo_list, (shown, False)]
+            self.undo()
+            disk_is(before, "Undo with the sidebar shut should be saved")
         def a_close_request_with_a_dialog_open_keeps_the_page():   # libadwaita 1.5 may ask the window first
             w._closed()
             if not w.page.rows or not w.path:
@@ -437,6 +465,7 @@ class Smoke(ui_app.App):
             lambda: (w.split.set_show_sidebar(False), w.search.set_search_mode(True)),   # it lies over the search field here
             lambda: None,
             text_keys_stay_in_the_search_field,
+            a_random_look_is_saved_only_when_kept,
             lambda: w.split.set_show_sidebar(True),
             export_spares_the_open_file,
             lambda: alerts[-1].emit("response", "again"),
