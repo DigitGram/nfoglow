@@ -243,6 +243,19 @@ def test_zip(tmp_path=None):
                 pass
 
 
+def test_zip_reads_the_member_it_checked():
+    import warnings
+    import zipfile
+    big = bytes(decode.MAX_MEMBER + 1)
+    with tempfile.TemporaryDirectory() as d, warnings.catch_warnings():
+        warnings.simplefilter("ignore")   # zipfile warns about the second a.nfo
+        for contents in ((b"small", big), (big, b"small")):
+            with zipfile.ZipFile(f"{d}/twice.zip", "w", zipfile.ZIP_DEFLATED) as z:
+                for data in contents:
+                    z.writestr("a.nfo", data)
+            assert decode.read(f"{d}/twice.zip")[0] == b"small"
+
+
 def test_pdf_export_and_custom_theme():
     cfg = {**CFG, "theme": "custom", "custom": {"bg": "#000000", "text": "#ffffff", "art": "#ff0000", "link": "#00ff00"}}
     assert core.theme_colors(cfg)[2] == (1.0, 0.0, 0.0) and core.theme_colors(cfg)[4] is True   # dark background

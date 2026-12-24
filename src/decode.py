@@ -224,9 +224,10 @@ def read(path):
         try:
             if low.endswith(".zip"):
                 with zipfile.ZipFile(path) as z:
-                    sizes = {i.filename: i.file_size for i in z.infolist() if i.file_size <= MAX_MEMBER}
-                    name = _best(sizes)
-                    data = z.read(name) if name else None
+                    members = {i.filename: i for i in z.infolist() if i.file_size <= MAX_MEMBER}
+                    name = _best(members)
+                    # the entry, not its name: a second one of the same name can be larger than MAX_MEMBER
+                    data = z.read(members[name]) if name else None
             else:
                 files = srr_files(_read_file(path))
                 name = _best(files)
