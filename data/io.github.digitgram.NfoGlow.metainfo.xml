@@ -98,6 +98,15 @@
     <release version="1.3" date="2026-12-24">
       <description>
         <p>If a ZIP or SRR file holds several NFOs, you can now step through them with the arrow keys or pick one from the new menu next to the title. Exporting no longer overwrites the open file or any other NFO, ZIP or SRR file. ANSI files that clear the screen or a line are now displayed correctly.</p>
+        <p>There are also many fixes:</p>
+        <ul>
+          <li>UTF-16 files and SRR files larger than 4 MB open correctly, and Chinese and Japanese text is no longer cut off.</li>
+          <li>A link opens only when you click the link itself, not the empty space next to it.</li>
+          <li>The arrow keys skip files that cannot be opened.</li>
+          <li>Ctrl+A, Ctrl+C and Ctrl+Z work in the search field, and touchpad zooming goes step by step.</li>
+          <li>Undo and Back restore your custom colors, and a random look is saved only when you keep it.</li>
+          <li>A settings file with a typo is kept as a backup instead of being overwritten.</li>
+        </ul>
       </description>
     </release>
     <release version="1.2" date="2026-12-05">
