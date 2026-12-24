@@ -43,7 +43,7 @@ class View(Gtk.Widget, Gtk.Scrollable):
         self.add_controller(drag)
         motion = Gtk.EventControllerMotion()
         motion.connect("motion", lambda _c, x, y: self.set_cursor_from_name(
-            "pointer" if self.page.link_at(*self.cell(x, y)) else "text"))
+            "pointer" if self._link_under(x, y) else "text"))
         self.add_controller(motion)
         self.refresh()
 
@@ -124,8 +124,14 @@ class View(Gtk.Widget, Gtk.Scrollable):
         """The page is centred when the window is wider."""
         return max(0, (self.get_width() - self.page.width) / 2)
 
+    def _link_under(self, x, y):
+        """The address right under a point of the view, not that of the nearest character (cell): else a click on the
+        empty space beside a link opens it."""
+        (sx, sy), p = self.scrolled(), self.page
+        return p.link_under(int((y + sy - p.pady) // p.ch), x + sx - self.offset() - p.padx)
+
     def cell(self, x, y):
-        """The (row, column) under a point of the view (window coordinates)."""
+        """The (row, column) of the character nearest to a point of the view (window coordinates)."""
         sx, sy = self.scrolled()
         x, y = x + sx, y + sy
         p, n = self.page, len(self.page.rows)
@@ -141,6 +147,7 @@ class View(Gtk.Widget, Gtk.Scrollable):
         if self._scroll is not None:   # the last drag's timer can still be pending: two would scroll twice as fast
             GLib.source_remove(self._scroll)
         self._start, self._scroll = self.cell(x, y), None
+        self._link = self._link_under(x, y)
         self.grab_focus()
 
     def _update(self, g, dx, dy):
@@ -191,7 +198,6 @@ class View(Gtk.Widget, Gtk.Scrollable):
         if abs(dx) < 4 and abs(dy) < 4:   # a click, not a drag
             self.page.sel = None
             self.queue_draw()
-            url = self.page.link_at(*self._start)
-            if url:
+            if url := self._link:
                 uri = url if url.lower().startswith(("http", "mailto:")) else "https://" + url
                 Gtk.UriLauncher(uri=uri).launch(self.get_root(), None, None)

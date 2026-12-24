@@ -146,6 +146,14 @@ def test_wide_characters_fit_on_the_page():
         assert page.cols == 160
         s = page.render()
         assert all(_pixel(s, page.width - x, y) == (255, 255, 255) for x in range(1, 9) for y in range(page.height)), font
+        # a link is found where it is drawn, whatever the width of the characters before it
+        for before in ("漢字漢字漢字", "e\u0301" * 4, "שלום עולם"):   # wide, combining, from right to left
+            page.set_text(before + " www.example.org end")
+            s, x0, blue = page.render(), round(page.padx), tuple(round(v * 255) for v in core.THEMES["light"][3])
+            drawn = [x for x in range(page.width) if any(_pixel(s, x, y) == blue for y in range(page.height))]   # its letters
+            found = [x for x in range(page.width) if page.link_under(0, x + .5 - x0)]
+            assert drawn and abs(found[0] - drawn[0]) < page.cw > abs(found[-1] - drawn[-1]), (font, before, drawn, found)
+        assert page.link_under(0, -5) is None and page.link_under(1, 50) is None and page.link_under(-1, 50) is None
     page.set_text("░▒▓█ ═║ é")   # the rest of what NFOs hold stays one column wide
     assert page.cols == 9
 

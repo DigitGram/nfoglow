@@ -188,6 +188,18 @@ class Page:
     def link_at(self, r, c):
         return next((u for a, b, u in self.links.get(r, ()) if a <= c < b), None)
 
+    def link_under(self, r, x):
+        """The address drawn x points to the right of the first column in row r."""
+        text = self.rows[r][0] if r in self.links else None
+        if not text:
+            return None
+        if text.isascii():
+            return self.link_at(r, int(x // self.cw))
+        cr = cairo.Context(cairo.ImageSurface(cairo.FORMAT_ARGB32, 1, 1))   # only the layout knows how wide the others are
+        cr.set_font_options(FO)
+        inside, i, _trailing = self._layout(cr, text, r, VGA[0], False).xy_to_index(int(x * Pango.SCALE), 0)
+        return self.link_at(r, len(text.encode()[:i].decode())) if inside else None
+
     def selected_text(self):
         if not self.sel:
             return ""

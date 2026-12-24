@@ -118,6 +118,20 @@ class Smoke(ui_app.App):
             w.browse(1)   # gone: the window keeps what it shows
             shows("1.nfo", "1/1503")
             w.load(DEMO)
+        def only_a_click_on_a_link_opens_it():
+            path = Path(tempfile.mkdtemp(), "a.nfo")
+            path.write_text("hello\nwww.example.org")
+            w.load(str(path))
+            view, page, launched = w.view, w.page, []
+            left, row = view.offset() + page.padx, page.pady + 1.5 * page.ch
+            with mock.patch.object(Gtk.UriLauncher, "launch", lambda self, *_a: launched.append(self.get_uri())):
+                for x, y in ((left + page.cw, row), (left + 20 * page.cw, row), (left - page.cw, row),
+                             (left + page.cw, row + 2 * page.ch)):   # on it, then beside and below it
+                    view._begin(None, x, y)
+                    view._end(None, 0, 0)
+            if launched != ["https://www.example.org"]:
+                raise AssertionError(f"only the click on the link should open it: {launched}")
+            w.load(DEMO)
         def a_close_request_with_a_dialog_open_keeps_the_page():   # libadwaita 1.5 may ask the window first
             w._closed()
             if not w.page.rows or not w.path:
@@ -392,6 +406,7 @@ class Smoke(ui_app.App):
             a_closed_window_saves_nothing,
             lambda: w.present(),
             arrows_go_through_the_archive,
+            only_a_click_on_a_link_opens_it,
             export_spares_the_open_file,
             lambda: alerts[-1].emit("response", "again"),
             another_name_opens_the_save_dialog_again,
