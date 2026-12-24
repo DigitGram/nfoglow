@@ -78,10 +78,10 @@ MUSIC_ORDER = {True: N_("Random"), False: N_("In order")}
 LOOK = ("theme", "soft", "glow_mode", "glow", "ramp", "ramp_colors", "cycle", "cycle_palette", "pulse",
         "crt", "crt_live", "stars", "stars_mode", "scroller", "wobble", "wobble_amount", "text_glow",
         "neon_flicker", "cycle_dir", "pulse_mode", "opening", "sheen", "sparkle", "sparkle_amount", "chroma", "crt_mask", "smooth",
-        "smooth_amount", "font")
+        "smooth_amount", "font", "custom")
 # what a look code carries: the font is left out (any font name would come from outside); the code tells only whether
-# the bundled DOS font is on
-LOOK_SHARED = tuple(k for k in LOOK if k != "font")
+# the bundled DOS font is on. The custom colours are added only for the Custom theme (core.look_code).
+LOOK_SHARED = tuple(k for k in LOOK if k not in ("font", "custom"))
 # the settings of a look that are picked from a list (a look code is checked against these)
 LOOK_CHOICES = {"theme": THEME_NAMES, "glow_mode": GLOW_MODES, "cycle_palette": CYCLE_PALETTES,
                 "wobble_amount": WOBBLE_AMOUNTS, "stars_mode": STARS_MODES, "cycle_dir": CYCLE_DIRECTIONS,

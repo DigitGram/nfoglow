@@ -339,6 +339,12 @@ class Smoke(ui_app.App):
             lambda: None if (self.cfg["sheen"], self.cfg["sparkle"]) == (not saved["sheen"], saved["sparkle"]) else (
                 _ for _ in ()).throw(AssertionError("one Undo took back two changes")),
             lambda: (self.activate_action("undo", None), GLib.source_remove(busy.pop())),
+            # a pasted look brings its own custom colours: Back brings yours back
+            lambda: (saved.clear(), saved.update(self.cfg["custom"]),
+                     self.apply_look({"theme": "custom", "custom": {**saved, "bg": "#123456"}})),
+            lambda: self.activate_action("undo-look", None),
+            lambda: None if self.cfg["custom"] == saved and look_on_disk()["custom"] == saved else (_ for _ in ()).throw(
+                AssertionError("Back did not bring the custom colors back")),
             lambda: self.activate_action("music", None),
             lambda: self.activate_action("music", None),
             lambda: w.activate_action("win.view", GLib.Variant("s", "text")),

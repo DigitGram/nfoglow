@@ -877,13 +877,14 @@ def test_the_dice_roll_every_setting_of_the_look():
     tree = ast.parse((ROOT / "src" / "ui_app.py").read_text())
     roll = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "roll_look")
     rolled = {n.value for n in ast.walk(roll) if isinstance(n, ast.Constant) and isinstance(n.value, str)}
-    assert set(ui_common.LOOK) <= rolled, set(ui_common.LOOK) - rolled
+    left = set(ui_common.LOOK) - rolled - {"custom"}   # your own colours are not rolled
+    assert not left, left
 
 
 def test_every_setting_is_either_part_of_the_look_or_listed_as_not():
     """A new setting must be decided on: the dice and undo only know LOOK, so a look setting missing there is skipped."""
     import ui_common
-    not_look = {"zoom", "encoding", "language", "copy_text_only", "custom", "recent", "remember_recent",
+    not_look = {"zoom", "encoding", "language", "copy_text_only", "recent", "remember_recent",
                 "music", "music_dir", "music_shuffle", "volume", "music_fade", "music_info", "random_on_start",
                 "sidebar", "maximized", "scroller_text", "update_check", "update_last"}
     unknown = set(core.DEFAULTS) - set(ui_common.LOOK) - not_look
