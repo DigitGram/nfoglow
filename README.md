@@ -184,9 +184,13 @@ installer. (The releases 1.0 and 1.1 have a separate `install.sh.asc` instead: `
 
 ## Privacy
 
-NfoGlow makes no network connections of its own, and the Flatpak has no network access. A click on a link in an NFO
-hands it to your web browser. The list of **recent files** is kept only in your settings file
-(`~/.config/nfoglow/settings.json`) on your computer. Turn it off under Settings → General → Remember recent files;
+NfoGlow goes online for one thing only: to ask GitHub for the latest version number. It does that when you press
+**Check now** under Preferences → Updates, or once a week if you turn on **Check for updates weekly** there (off by
+default). Nothing about your files or settings is sent; GitHub sees your IP address and which version of NfoGlow is
+asking. The Flatpak has no update check and no network access.
+
+A click on a link in an NFO hands it to your web browser. The list of **recent files** is kept only in your settings file
+(`~/.config/nfoglow/settings.json`) on your computer. Turn it off under Preferences → General → Remember recent files;
 that also clears the list.
 
 ## Keyboard
