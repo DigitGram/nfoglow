@@ -224,6 +224,14 @@ def test_ansi_below_the_last_row_takes_no_memory():
         pass
 
 
+def test_search_marks_the_right_letters():
+    page = pages.Page(CFG)
+    page.set_text("İABC abc\nAAA a.c")
+    for query, expected in (("ABC", [(0, 1, 4), (0, 5, 8)]), ("aa", [(1, 0, 2), (1, 1, 3)]), ("a.c", [(1, 4, 7)]), ("", [])):
+        page.find(query)
+        assert page.matches == expected, query
+
+
 def test_email_links():
     page = pages.Page(CFG)
     page.set_text("mail: group@example.org.")

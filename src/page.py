@@ -158,9 +158,12 @@ class Page:
 
     def find(self, query):
         """Case-insensitive search; fills self.matches with (row, start, end)."""
-        self.matches, q = [], query.lower()
+        def fold(s):   # İ is the one character that lower() makes longer, which would shift all matches after it
+            return s.replace("İ", "i").lower()
+        self.matches, q = [], fold(query)
         for r, line in enumerate(self.lines if q else ()):
-            low, i = line.lower(), line.lower().find(q)
+            low = fold(line)
+            i = low.find(q)
             while i >= 0:
                 self.matches.append((r, i, i + len(q)))
                 i = low.find(q, i + 1)
