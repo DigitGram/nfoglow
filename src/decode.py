@@ -5,7 +5,6 @@ moves, and the NFO inside a ZIP or a pyReScene .srr. No drawing here."""
 import os
 import re
 import zipfile
-import zlib
 
 from core import VGA, is_art
 
@@ -275,8 +274,8 @@ def read_member(path, member=None):
             nfos = _nfos(srr_files(_read_file(path)).items())
             names, index = pick()
             data = nfos[index][1]
-    # RuntimeError: encrypted; NotImplementedError: a packing method Python lacks (Deflate64);
-    # zlib.error, EOFError: damaged or cut-off data
-    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError, zlib.error) as e:
-        raise OSError(str(e)) from e
+    except OSError:
+        raise
+    except Exception as e:   # encrypted, an unknown packing method, or one of a dozen errors for damaged data
+        raise OSError(str(e) or type(e).__name__) from e
     return data, f"{os.path.basename(path)} › {os.path.basename(names[index])}", names, index

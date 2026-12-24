@@ -752,6 +752,20 @@ def test_bad_ansi_values():
     assert len(lines) == decode.MAX_ROWS
 
 
+def test_zip_with_a_broken_name_is_an_oserror():
+    import zipfile
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "bad.zip"
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr("ä.nfo", b"x")
+        path.write_bytes(path.read_bytes().replace("ä".encode(), b"\xff\xff"))   # marked as UTF-8, but it is not
+        try:
+            decode.read(str(path))
+            raise AssertionError("expected OSError")
+        except OSError:
+            pass
+
+
 def test_damaged_zip_is_an_oserror():
     """The window shows OSError as a message; other errors made opening fail silently (review fix 3)."""
     import zipfile
