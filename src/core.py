@@ -3,6 +3,8 @@
 """What every part of NfoGlow shares: version and app id, the settings file, the colour themes and palettes,
 the table of block characters, and turning a line into plain text. No GTK here."""
 import base64
+import contextlib
+import itertools
 import json
 import os
 import re
@@ -57,9 +59,10 @@ def metainfo_paths(here):
             os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "metainfo", name)]
 
 
-def load_settings(choices=None):
+def load_settings(choices=None, set_aside=True):
     """choices: {setting: allowed values} (the UI's lists). A value not among them goes back to its default: a
-    hand-edited file or another version's option must not stop the start."""
+    hand-edited file or another version's option must not stop the start.
+    set_aside: rename a file that cannot be read at all, or the next save would lose every setting in it."""
     try:
         with open(CONFIG, encoding="utf-8") as f:
             saved = json.load(f)
@@ -74,7 +77,13 @@ def load_settings(choices=None):
                 and len(cfg["ramp_colors"]) == 3):
             cfg["custom"], cfg["ramp_colors"] = DEFAULTS["custom"], DEFAULTS["ramp_colors"]
         return cfg
-    except (OSError, ValueError, AttributeError):
+    except OSError:
+        return dict(DEFAULTS)
+    except (ValueError, AttributeError):   # a typo in a hand-edited file
+        if set_aside:
+            bad = next(p for p in (f"{CONFIG}.bad{n}" for n in itertools.count(1)) if not os.path.exists(p))
+            with contextlib.suppress(OSError):
+                os.replace(CONFIG, bad)
         return dict(DEFAULTS)
 
 

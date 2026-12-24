@@ -27,7 +27,7 @@ def main(argv):
         import core
         import decode
         import page as pages
-        cfg = core.load_settings({"encoding": ("auto", *decode.LABELS)})
+        cfg = core.load_settings({"encoding": ("auto", *decode.LABELS)}, set_aside=False)
         try:
             page, _label, _size = pages.load(argv[3], cfg, enc=cfg["encoding"])
             page.export(argv[2], argv[3])

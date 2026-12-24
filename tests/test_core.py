@@ -529,6 +529,15 @@ def test_a_broken_settings_file_falls_back_to_default_colours():
             cfg = core.load_settings()
             assert cfg["ramp_colors"] == core.DEFAULTS["ramp_colors"] and cfg["custom"] == core.DEFAULTS["custom"], saved
             assert cfg["zoom"] == 90   # the rest of the file still counts
+        typo = '{"theme": "amber",}'   # not readable at all: kept beside the new file, not lost with the next save
+        path.write_text(typo)
+        core.save_settings(core.load_settings())
+        path.write_text("[]")
+        core.load_settings(set_aside=False)
+        assert path.read_text() == "[]"
+        core.save_settings(core.load_settings())   # the second one does not replace the first
+        assert (Path(f"{path}.bad1").read_text(), Path(f"{path}.bad2").read_text()) == (typo, "[]")
+        assert json.loads(path.read_text())["theme"] == core.DEFAULTS["theme"]
         path.write_text(json.dumps({"ramp_colors": ["#000000", "#111111", "#222222"]}))
         assert core.load_settings()["ramp_colors"][0] == "#000000"   # a good file is left alone
         import ui_common
@@ -646,6 +655,11 @@ def test_the_command_line_uses_the_encoding_setting():
                            env={**os.environ, "XDG_CONFIG_HOME": d}, check=True)
             return Path(d, "a.png").read_bytes()
         assert export("cp850") != export("auto") == export("nonsense")
+        settings = Path(d, "nfoglow", "settings.json")
+        settings.write_text("{,}")
+        subprocess.run([sys.executable, str(ROOT / "src" / "nfoglow.py"), "--png", f"{d}/a.png", f"{d}/a.nfo"],
+                       env={**os.environ, "XDG_CONFIG_HOME": d}, check=True)
+        assert settings.read_text() == "{,}"   # an export only reads the settings
 
 
 def test_pulse_follows_what_is_heard():
