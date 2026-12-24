@@ -94,13 +94,23 @@ _TOKEN = re.compile(r"\x1b\[([0-9;?]*)([A-Za-z])|(.)", re.S)
 
 def parse_ansi(text, width=None):
     """ANSI art -> (lines, colors); colors[r][c] = (fg, bg) as RGB tuples.
-    Handles SGR colours (16, 256, true colour, bold = bright, blink = bright background like iCE colour)
-    and cursor movement. shortcut: no scroll regions or line wrapping modes; ANSI art rarely uses them."""
+    Handles SGR colours (16, 256, true colour, bold = bright, blink = bright background like iCE colour),
+    cursor movement, and clearing the screen (2J) or a line (K).
+    shortcut: no scroll regions or line wrapping modes; ANSI art rarely uses them."""
     width = width or 80
-    grid = {}
+    grid, cleared = {}, None
+    erase = MAX_CELLS   # cells that K may still clear: a file full of them would take minutes
     r = c = 0
     cut = False   # something was written below the last row
     fg, bg, bold, blink, inverse, saved = 7, 0, False, False, False, (0, 0)
+
+    def cell(ch):
+        f = VGA[fg + 8] if isinstance(fg, int) and bold and fg < 8 else (VGA[fg] if isinstance(fg, int) else fg)
+        b = VGA[bg + 8] if isinstance(bg, int) and blink and bg < 8 else (VGA[bg] if isinstance(bg, int) else bg)
+        return (ch, *((b, f) if inverse else (f, b)))
+
+    def blank_page():   # \xa0, the blank 0xFF of CP437, is a space too
+        return all(ch.isspace() and b == VGA[0] for ch, _f, b in grid.values())
     for m in _TOKEN.finditer(text):
         if m[3] is not None:
             ch = m[3]
@@ -114,9 +124,7 @@ def parse_ansi(text, width=None):
                 if c >= width:
                     r, c = r + 1, 0
                 if r < MAX_ROWS:
-                    f = VGA[fg + 8] if isinstance(fg, int) and bold and fg < 8 else (VGA[fg] if isinstance(fg, int) else fg)
-                    b = VGA[bg + 8] if isinstance(bg, int) and blink and bg < 8 else (VGA[bg] if isinstance(bg, int) else bg)
-                    grid[r, c] = (ch, *((b, f) if inverse else (f, b)))
+                    grid[r, c] = cell(ch)
                 else:
                     cut = True   # not kept: a 4 MB file would hold hundreds of MB of cells nobody sees
                 c += 1
@@ -162,6 +170,22 @@ def parse_ansi(text, width=None):
             r, c = (max(args[0] - 1, 0) if args else 0), (max(args[1] - 1, 0) if len(args) > 1 else 0)
         elif cmd == "s": saved = (r, c)
         elif cmd == "u": r, c = saved
+        elif cmd == "J" and args[:1] == [2]:   # as in DOS, the cursor goes home
+            if not blank_page():
+                cleared = grid, cut
+            grid, cut, r, c = {}, False, 0, 0
+        elif cmd == "K" and r < MAX_ROWS:
+            span = {0: range(c, width), 1: range(min(c + 1, width)), 2: range(width)}.get(args[0] if args else 0, ())
+            erase -= len(span)
+            blank = cell(" ")
+            for x in span if erase >= 0 else ():
+                if blank[2] == VGA[0]:
+                    grid.pop((r, x), None)
+                else:   # a coloured background fills the line
+                    grid[r, x] = blank
+    # a file that clears the screen at its end: show what was there before
+    if cleared and not cut and blank_page():
+        grid, cut = cleared
     widths = {}
     for y, x in grid:
         widths[y] = max(widths.get(y, 0), x + 1)

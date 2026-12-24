@@ -63,6 +63,26 @@ def test_ansi_colours_and_cursor():
     assert decode.parse_ansi("\x1b[38;2;255;0;0mX")[1][0][0][0] == (1.0, 0.0, 0.0)
 
 
+def test_ansi_clears_the_screen_and_lines():
+    def lines(text):
+        return decode.parse_ansi(text)[0]
+    assert lines("ALT\x1b[2J\x1b[HX") == lines("ALT\n\x1b[2JX") == ["X"]
+    assert lines("\x1b[2J\x1b[Hart\x1b[0m\x1b[2J") == ["art"]   # a clear at the very end would leave an empty page
+    assert lines("art\x1b[2J \r\n") == lines("art\x1b[2J \x1b[2J\xa0") == ["art"]
+    assert lines("top\nABCDEF\x1b[3D\x1b[K\nend") == ["top", "ABC", "end"]
+    assert lines("ABCDEF\x1b[3D\x1b[1K") == ["    EF"]
+    assert lines("ABCDEF\x1b[3D\x1b[2KX") == ["   X"]
+    row, colors = decode.parse_ansi("ab\x1b[44m\x1b[K")   # clearing paints the background to the edge
+    assert row == ["ab" + " " * 78] and colors[0][1][1] == core.VGA[0] and colors[0][79][1] == core.VGA[4]
+
+
+def test_a_flood_of_ansi_clears_is_cheap():
+    import time
+    start = time.time()
+    decode.parse_ansi("\x1b[44m" + "\x1b[K" * 200_000 + "\x1b[2Jx" * 200_000, 65535)
+    assert time.time() - start < 10
+
+
 def test_hostile_ansi_stays_small():
     """A SAUCE width of 65535 and a cursor jump to the right edge on 10000 rows: 140 KB that once meant 655 million
     cells. The lines stop at MAX_CELLS."""
