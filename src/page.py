@@ -12,6 +12,7 @@ import os
 import random
 import re
 import shutil
+import unicodedata
 
 import cairo
 import gi
@@ -153,7 +154,7 @@ class Page:
                 url = _address(m.group())
                 target = url if url.lower().startswith(("http://", "https://", "www.")) else "mailto:" + url
                 self.links.setdefault(r, []).append((m.start(), m.start() + len(url), target))
-        self.cols = max((len(line) for line in lines), default=0)
+        self.cols = max(map(_width, lines), default=0)
         # each run of rows with block graphics gets its own colour ramp: the logo a full one, a bar further down too
         self.group = {}
         top = None
@@ -782,6 +783,11 @@ def _address(found):
             over -= 1
         end -= 1
     return found[:end]
+
+
+def _width(line):
+    """The columns a line takes: Chinese, Japanese and Korean characters are two wide."""
+    return len(line) + (0 if line.isascii() else sum(unicodedata.east_asian_width(ch) in ("W", "F") for ch in line))
 
 
 def _scale2x(g):

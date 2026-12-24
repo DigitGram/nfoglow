@@ -139,6 +139,17 @@ def test_export_of_the_text_only_view_has_no_tube():
         assert Path(d, "tube.png").read_bytes() == Path(d, "plain.png").read_bytes()
 
 
+def test_wide_characters_fit_on_the_page():
+    for font in (core.FONT, core.DOS_FONT):
+        page = pages.Page({**CFG, "font": font})
+        page.set_text("漢字かな" * 20)
+        assert page.cols == 160
+        s = page.render()
+        assert all(_pixel(s, page.width - x, y) == (255, 255, 255) for x in range(1, 9) for y in range(page.height)), font
+    page.set_text("░▒▓█ ═║ é")   # the rest of what NFOs hold stays one column wide
+    assert page.cols == 9
+
+
 def test_export_never_replaces_an_nfo():
     import os
     from unittest import mock
