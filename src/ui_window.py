@@ -470,9 +470,11 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
 
     def _opened(self, dialog, result):
         try:
-            self.load(dialog.open_finish(result).get_path())
+            path = dialog.open_finish(result).get_path()
         except GLib.Error:
-            pass   # cancelled
+            return   # cancelled
+        if self.get_application():   # else closed in the meantime
+            self.load(path)
 
     def export(self, suffix):
         name = os.path.splitext(self.name.split(" › ")[-1])[0] + suffix
@@ -482,6 +484,8 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         try:
             path = dialog.save_finish(result).get_path()
         except GLib.Error:
+            return
+        if not self.get_application():   # closed in the meantime: the page is empty
             return
         try:
             self.page.export(path, self.path)

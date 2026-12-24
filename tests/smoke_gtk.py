@@ -122,6 +122,16 @@ class Smoke(ui_app.App):
             w._closed()
             if not w.page.rows or not w.path:
                 raise AssertionError("closing the dialog should not empty the window behind it")
+        def a_closed_window_saves_nothing():
+            save_dialog.save_finish.return_value = Gio.File.new_for_path(f"{out}/closed.png")
+            other[0]._saved(save_dialog, None)
+            if os.path.exists(f"{out}/closed.png"):
+                raise AssertionError("a closed window saved an empty picture")
+            chosen = mock.Mock()
+            chosen.open_finish.return_value = Gio.File.new_for_path(w.path)
+            other[0]._opened(chosen, None)
+            if other[0].page.rows or other[0].path:
+                raise AssertionError("a closed window opened a file")
         def a_new_language_keeps_the_nfo_of_the_archive():
             path = Path(tempfile.mkdtemp(), "a.srr")
             path.write_bytes(srr("a_1.nfo", "a_2.nfo"))
@@ -361,6 +371,7 @@ class Smoke(ui_app.App):
             lambda: (w.browse(1), w.browse(-1)),
             lambda: (other.append(ui_app.Window(self)), other[0].load(DEMO), other[0].present(), other[0].close()),
             closed_window_stops_watching,
+            a_closed_window_saves_nothing,
             lambda: w.present(),
             arrows_go_through_the_archive,
             export_spares_the_open_file,
