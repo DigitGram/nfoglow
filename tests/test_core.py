@@ -63,6 +63,12 @@ def test_ansi_colours_and_cursor():
     assert decode.parse_ansi("\x1b[38;2;255;0;0mX")[1][0][0][0] == (1.0, 0.0, 0.0)
 
 
+def test_ansi_moves_right_from_a_full_row():
+    """Many ANSI editors write no line break after 80 characters and skip the spaces that follow."""
+    assert decode.parse_ansi("X" * 80 + "\x1b[10CY")[0] == ["X" * 80, " " * 10 + "Y"]
+    assert decode.parse_ansi("X" * 80 + "\r\n\x1b[10CY")[0] == ["X" * 80, " " * 10 + "Y"]   # no empty row
+
+
 def test_ansi_clears_the_screen_and_lines():
     def lines(text):
         return decode.parse_ansi(text)[0]

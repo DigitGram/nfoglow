@@ -164,7 +164,10 @@ def parse_ansi(text, width=None):
                 i += 1
         elif cmd == "A": r = max(0, r - n)
         elif cmd == "B": r += n
-        elif cmd == "C": c = min(width - 1, c + n)
+        elif cmd == "C":
+            if c >= width:   # the row is full: DOS was in the next one already
+                r, c = r + 1, 0
+            c = min(width - 1, c + n)
         elif cmd == "D": c = max(0, c - n)
         elif cmd in "Hf":
             r, c = (max(args[0] - 1, 0) if args else 0), (max(args[1] - 1, 0) if len(args) > 1 else 0)
