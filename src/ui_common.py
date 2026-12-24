@@ -108,7 +108,7 @@ SHORTCUTS = (
                   ((CTRL, "Z"), N_("Undo the last change to the look")), ((CTRL, "M"), N_("Music on or off")),
                   ((CTRL, "+"), N_("Zoom in")), ((CTRL, "−"), N_("Zoom out")), ((CTRL, "0"), N_("Default zoom")),
                   ((CTRL, N_("Mouse wheel")), N_("Zoom")), (("F5",), N_("Reload")))),
-    (N_("Moving around"), ((("←", ), N_("Previous NFO in the folder")), (("→",), N_("Next NFO in the folder")),
+    (N_("Moving around"), ((("←", ), N_("Previous NFO")), (("→",), N_("Next NFO")),
                            ((N_("Space"),), N_("Page down")), ((N_("Shift"), N_("Space")), N_("Page up")),
                            (("↑",), N_("Scroll up")), (("↓",), N_("Scroll down")),
                            ((N_("Home"),), N_("Top")), ((N_("End"),), N_("Bottom")))),

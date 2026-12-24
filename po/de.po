@@ -588,8 +588,8 @@ msgid "Scroll up"
 msgstr "Nach oben scrollen"
 
 #: src/ui_common.py
-msgid "Next NFO in the folder"
-msgstr "Nächste NFO im Ordner"
+msgid "Next NFO"
+msgstr "Nächste NFO"
 
 #: src/ui_common.py
 msgid "Space"
@@ -608,8 +608,8 @@ msgid "View"
 msgstr "Ansicht"
 
 #: src/ui_common.py
-msgid "Previous NFO in the folder"
-msgstr "Vorherige NFO im Ordner"
+msgid "Previous NFO"
+msgstr "Vorherige NFO"
 
 #: src/ui_app.py
 msgid "Keyboard shortcuts"
@@ -818,6 +818,9 @@ msgstr "Nicht gespeichert"
 
 msgid "Choose another name"
 msgstr "Anderen Namen wählen"
+
+msgid "NFOs in this archive (← →)"
+msgstr "NFOs in diesem Archiv (← →)"
 
 msgid "Only files on this computer can be opened."
 msgstr "Nur Dateien auf diesem Computer können geöffnet werden."

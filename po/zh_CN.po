@@ -444,8 +444,8 @@ msgstr "放大"
 msgid "Scroll up"
 msgstr "向上滚动"
 
-msgid "Next NFO in the folder"
-msgstr "文件夹中的下一个 NFO"
+msgid "Next NFO"
+msgstr "下一个 NFO"
 
 msgid "Space"
 msgstr "空格"
@@ -459,8 +459,8 @@ msgstr "关闭窗口"
 msgid "View"
 msgstr "视图"
 
-msgid "Previous NFO in the folder"
-msgstr "文件夹中的上一个 NFO"
+msgid "Previous NFO"
+msgstr "上一个 NFO"
 
 msgid "Keyboard shortcuts"
 msgstr "键盘快捷键"
@@ -659,6 +659,9 @@ msgstr "未保存"
 
 msgid "Choose another name"
 msgstr "选择其他名称"
+
+msgid "NFOs in this archive (← →)"
+msgstr "此压缩包中的 NFO (← →)"
 
 msgid "Only files on this computer can be opened."
 msgstr "只能打开本机上的文件。"

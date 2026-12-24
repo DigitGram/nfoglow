@@ -444,8 +444,8 @@ msgstr "Збільшити"
 msgid "Scroll up"
 msgstr "Прокрутити вгору"
 
-msgid "Next NFO in the folder"
-msgstr "Наступний NFO у теці"
+msgid "Next NFO"
+msgstr "Наступний NFO"
 
 msgid "Space"
 msgstr "Пропуск"
@@ -459,8 +459,8 @@ msgstr "Закрити вікно"
 msgid "View"
 msgstr "Вигляд"
 
-msgid "Previous NFO in the folder"
-msgstr "Попередній NFO у теці"
+msgid "Previous NFO"
+msgstr "Попередній NFO"
 
 msgid "Keyboard shortcuts"
 msgstr "Комбінації клавіш"
@@ -659,6 +659,9 @@ msgstr "Не збережено"
 
 msgid "Choose another name"
 msgstr "Вибрати іншу назву"
+
+msgid "NFOs in this archive (← →)"
+msgstr "Файли NFO в цьому архіві (← →)"
 
 msgid "Only files on this computer can be opened."
 msgstr "Відкривати можна лише файли на цьому комп’ютері."

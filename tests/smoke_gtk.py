@@ -11,6 +11,7 @@ import os
 import sys
 import tempfile
 import traceback
+import zipfile
 faulthandler.dump_traceback_later(90, exit=True)   # a hang (e.g. no window came up) fails instead of waiting
 from pathlib import Path
 from unittest import mock
@@ -71,6 +72,61 @@ class Smoke(ui_app.App):
         def another_name_opens_the_save_dialog_again():
             if save_dialog.save.call_count != 1:
                 raise AssertionError("\"Choose another name\" did not open the save dialog again")
+        def srr(*names):
+            stored = (b"jjj\0\0" + (13 + len(n)).to_bytes(2, "little") + len(n).to_bytes(4, "little")
+                      + len(n).to_bytes(2, "little") + n + n for n in map(str.encode, names))   # each NFO holds its own name
+            return b"iii\0\0\7\0" + b"".join(stored)
+        def arrows_go_through_the_archive():
+            folder = Path(tempfile.mkdtemp())
+            (folder / "a.srr").write_bytes(srr("a_1.nfo", "a_2.nfo", "file_id.diz"))
+            (folder / "b.nfo").write_bytes(b"b.nfo")
+            def shows(name, label):
+                button = w.members_label.get_label() if w.members_button.get_visible() else None
+                if (w.data, button) != (name.encode(), label):
+                    raise AssertionError(f"expected {name} {label}, the window shows {w.data} {button}")
+            w.load(str(folder / "a.srr"))
+            shows("a_1.nfo", "1/3")
+            for step, name, label in ((1, "a_2.nfo", "2/3"), (1, "file_id.diz", "3/3"), (1, "b.nfo", None), (1, "b.nfo", None),
+                                      (-1, "a_1.nfo", "1/3"), (-1, "a_1.nfo", "1/3")):
+                w.browse(step)
+                shows(name, label)
+            w.lookup_action("member").activate(GLib.Variant("i", 1))
+            shows("a_2.nfo", "2/3")
+            if w.members_menu.get_item_attribute_value(1, "label").unpack() != "a__2.nfo" or w.member != 1:
+                raise AssertionError("the menu of the archive is wrong")
+            (folder / "a.srr").write_bytes(srr("a_0.nfo", "a_1.nfo", "a_2.nfo"))
+            w.reread()   # the same NFO, now at another place
+            shows("a_2.nfo", "3/3")
+            if w.title.get_title() != "a_2.nfo":
+                raise AssertionError("the title should name the NFO, not the archive")
+            (folder / "a.srr").write_bytes(srr("a_2.nfo"))
+            w.reread()   # now the only one
+            shows("a_2.nfo", None)
+            pack = folder / "pack.zip"
+            with zipfile.ZipFile(pack, "w") as z:
+                for name in ("1.nfo", "2.nfo", "3.nfo", *(f"x/{i}.nfo" for i in range(1500))):
+                    z.writestr(name, name)
+            pack.write_bytes(pack.read_bytes().replace(b"2.nfo2.nfo", b"2.nfo?????", 1))   # its checksum is wrong now
+            w.load(str(pack))
+            w.browse(1)   # skips the damaged one
+            shows("3.nfo", "3/1503")
+            w.browse(-1)
+            shows("1.nfo", "1/1503")
+            if w.members_menu.get_n_items() != 500:
+                raise AssertionError("the menu of a huge archive must stay short")
+            os.unlink(pack)
+            w.browse(1)   # gone: the window keeps what it shows
+            shows("1.nfo", "1/1503")
+            w.load(DEMO)
+        def a_new_language_keeps_the_nfo_of_the_archive():
+            path = Path(tempfile.mkdtemp(), "a.srr")
+            path.write_bytes(srr("a_1.nfo", "a_2.nfo"))
+            for window in [x for x in self.get_windows() if isinstance(x, ui_app.Window)]:
+                window.load(str(path))
+                window.browse(1)
+            self._rebuild()
+            if {x.data for x in self.get_windows() if isinstance(x, ui_app.Window) and x.path} != {b"a_2.nfo"}:
+                raise AssertionError("a new language should not go back to the first NFO")
         def remembered_sidebar():   # neither the start nor folding it in a narrow window may forget it
             if not self.cfg["sidebar"]:
                 raise AssertionError("the sidebar was open when NfoGlow closed, but the setting got lost")
@@ -286,6 +342,7 @@ class Smoke(ui_app.App):
             lambda: (other.append(ui_app.Window(self)), other[0].load(DEMO), other[0].present(), other[0].close()),
             closed_window_stops_watching,
             lambda: w.present(),
+            arrows_go_through_the_archive,
             export_spares_the_open_file,
             lambda: alerts[-1].emit("response", "again"),
             another_name_opens_the_save_dialog_again,
@@ -318,6 +375,7 @@ class Smoke(ui_app.App):
                 AssertionError("a reset should empty the recent files and switch the DOS font off")),
             lambda: None if self.cfg["theme"] == "dark" else (_ for _ in ()).throw(
                 AssertionError("a reset on a dark desktop should pick the Dark theme")),
+            a_new_language_keeps_the_nfo_of_the_archive,
             lambda: self.quit(),
         ]
 

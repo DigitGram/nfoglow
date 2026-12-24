@@ -380,11 +380,11 @@ msgid "Reload"
 msgstr ""
 
 #: src/ui_common.py
-msgid "Previous NFO in the folder"
+msgid "Previous NFO"
 msgstr ""
 
 #: src/ui_common.py
-msgid "Next NFO in the folder"
+msgid "Next NFO"
 msgstr ""
 
 #: src/ui_common.py
@@ -996,6 +996,10 @@ msgid "Drop a file here or press Ctrl+O."
 msgstr ""
 
 #: src/ui_window.py
+msgid "NFOs in this archive (← →)"
+msgstr ""
+
+#: src/ui_window.py
 msgid "Art"
 msgstr ""
 
@@ -1080,9 +1084,9 @@ msgid "No matches"
 msgstr ""
 
 #: src/ui_window.py
-msgid "Cannot open {name}: {error}"
+msgid "Could not save the image: {error}"
 msgstr ""
 
 #: src/ui_window.py
-msgid "Could not save the image: {error}"
+msgid "Cannot open {name}: {error}"
 msgstr ""

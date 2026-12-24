@@ -348,6 +348,31 @@ def test_zip_reads_the_member_it_checked():
             assert decode.read(f"{d}/twice.zip")[0] == b"small"
 
 
+def test_all_nfos_of_a_zip():
+    import warnings
+    import zipfile
+    with tempfile.TemporaryDirectory() as d, warnings.catch_warnings():
+        warnings.simplefilter("ignore")   # zipfile warns about the second b.nfo
+        path = f"{d}/pack.zip"
+        def pack(*files):
+            with zipfile.ZipFile(path, "w") as z:
+                for name, data in files:
+                    z.writestr(name, data)
+        pack(("file_id.diz", b"diz"), ("sub/b.nfo", b"old"), ("sub/b.nfo", b"new"), ("readme.txt", b"no"), ("cd2/a.NFO", b"a"))
+        names = ["cd2/a.NFO", "sub/b.nfo", "sub/b.nfo", "file_id.diz"]
+        assert decode.read_member(path) == (b"a", "pack.zip › a.NFO", names, 0)
+        assert [decode.read_member(path, m)[0] for m in enumerate(names)] == [b"a", b"new", b"old", b"diz"]
+        pack(("r/cd1/a.nfo", b"cd1"), ("r/release.nfo", b"main"), ("r/file_id.diz", b"diz"))
+        assert decode.read_member(path)[2] == ["r/release.nfo", "r/cd1/a.nfo", "r/file_id.diz"]   # the main folder first
+        pack(("proof\\a.nfo", b"proof"), ("release.nfo", b"main"))   # a path from DOS
+        assert decode.read_member(path, (1, "proof/a.nfo")) == (b"proof", "pack.zip › a.nfo", ["release.nfo", "proof/a.nfo"], 1)
+        pack(("0.nfo", b"0"), ("cd2/a.NFO", b"a2"))   # changed on disk: the same NFO is found by its name
+        assert decode.read_member(path, (0, "cd2/a.NFO")) == (b"a2", "pack.zip › a.NFO", ["0.nfo", "cd2/a.NFO"], 1)
+        assert decode.read_member(path, (7, "gone.nfo"))[::3] == (b"0", 0)
+        Path(d, "x.nfo").write_bytes(b"x")
+        assert decode.read_member(f"{d}/x.nfo") == (b"x", "x.nfo", [], 0)
+
+
 def test_pdf_export_and_custom_theme():
     cfg = {**CFG, "theme": "custom", "custom": {"bg": "#000000", "text": "#ffffff", "art": "#ff0000", "link": "#00ff00"}}
     assert core.theme_colors(cfg)[2] == (1.0, 0.0, 0.0) and core.theme_colors(cfg)[4] is True   # dark background

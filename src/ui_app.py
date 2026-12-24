@@ -320,7 +320,7 @@ class App(SettingsDialog, Adw.Application):
             if isinstance(old, Window):
                 new = Window(self)
                 if old.path:
-                    new.load(old.path, remember=False)
+                    new.load(old.path, remember=False, member=old.shown_member())
                 new.present()
                 dialog = old.get_visible_dialog()
                 if dialog:   # with a dialog open, close() only closes the dialog and the old window stays

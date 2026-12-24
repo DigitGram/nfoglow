@@ -202,12 +202,14 @@ def parse_ansi(text, width=None):
     return lines, colors
 
 
-def _best(names):
-    """The member to show: the first .nfo, else .diz/.ans/.asc; None when there is none."""
-    found = [n for n in names if n.lower().endswith(NFO_SUFFIXES)]
-    # by its ending, not os.path.splitext: a member named ".nfo" has no extension there
-    return min(found, key=lambda n: (next(i for i, s in enumerate(NFO_SUFFIXES) if n.lower().endswith(s)), n.lower()),
-               default=None)
+def _nfos(entries):
+    """The (name, entry) pairs that are NFOs: .nfo first, then .diz, .ans and .asc; the main folder
+    before its subfolders, then by name."""
+    entries = [(name.replace("\\", "/"), entry) for name, entry in entries]   # old DOS packers wrote cd1\a.nfo
+    def rank(name):   # by its ending, not os.path.splitext: a member named ".nfo" has no extension there
+        return next((i for i, s in enumerate(NFO_SUFFIXES) if name.lower().endswith(s)), None)
+    return sorted((e for e in entries if rank(e[0]) is not None),
+                  key=lambda e: (rank(e[0]), e[0].count("/"), e[0].lower()))
 
 
 def _read_file(path):
@@ -242,26 +244,38 @@ def srr_files(data):
 
 
 def read(path):
-    """(bytes, display name) of an NFO file, or of the NFO inside a ZIP or a pyReScene .srr
-    (the first .nfo, else .diz/.ans/.asc). Raises OSError for unreadable files and archives without an NFO."""
-    low = path.lower()
-    if low.endswith(ARCHIVES):
-        try:
-            if low.endswith(".zip"):
-                with zipfile.ZipFile(path) as z:
-                    members = {i.filename: i for i in z.infolist() if i.file_size <= MAX_MEMBER}
-                    name = _best(members)
-                    # the entry, not its name: a second one of the same name can be larger than MAX_MEMBER
-                    data = z.read(members[name]) if name else None
-            else:
-                files = srr_files(_read_file(path))
-                name = _best(files)
-                data = files.get(name)
-        # RuntimeError: encrypted; NotImplementedError: a packing method Python lacks (Deflate64);
-        # zlib.error, EOFError: damaged or cut-off data
-        except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError, zlib.error) as e:
-            raise OSError(str(e)) from e
-        if name is None:
+    """(bytes, display name) of an NFO file, or of the first NFO inside a ZIP or a pyReScene .srr."""
+    return read_member(path)[:2]
+
+
+def read_member(path, member=None):
+    """(bytes, display name, names of all NFOs in the archive, index of this one); a plain file has no names.
+    member: (index, name) of the one to read, else the first. An archive that changed since is searched for the name.
+    Raises OSError for unreadable files and archives without an NFO."""
+    def pick():
+        if not nfos:
             raise OSError("no NFO inside")
-        return data, f"{os.path.basename(path)} › {os.path.basename(name)}"
-    return _read_file(path), os.path.basename(path)
+        names = [name for name, _entry in nfos]
+        index, name = member or (0, names[0])
+        if index >= len(names) or names[index] != name:
+            index = names.index(name) if name in names else 0
+        return names, index
+    low = path.lower()
+    if not low.endswith(ARCHIVES):
+        return _read_file(path), os.path.basename(path), [], 0
+    try:
+        if low.endswith(".zip"):
+            with zipfile.ZipFile(path) as z:
+                # the entries, not only their names: two can have the same one. The later one is the newer one
+                nfos = _nfos((i.filename, i) for i in reversed(z.infolist()) if i.file_size <= MAX_MEMBER)
+                names, index = pick()
+                data = z.read(nfos[index][1])
+        else:
+            nfos = _nfos(srr_files(_read_file(path)).items())
+            names, index = pick()
+            data = nfos[index][1]
+    # RuntimeError: encrypted; NotImplementedError: a packing method Python lacks (Deflate64);
+    # zlib.error, EOFError: damaged or cut-off data
+    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError, zlib.error) as e:
+        raise OSError(str(e)) from e
+    return data, f"{os.path.basename(path)} › {os.path.basename(names[index])}", names, index

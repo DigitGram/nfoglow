@@ -14,7 +14,7 @@ import core  # noqa: E402
 import gpu  # noqa: E402
 import music  # noqa: E402
 import overlays  # noqa: E402
-from decode import BROWSE_SUFFIXES, read, real_path  # noqa: E402
+from decode import BROWSE_SUFFIXES, read_member, real_path  # noqa: E402
 from i18n import N_, _  # noqa: E402
 from page import Page, TooBig, WouldOverwrite, fill  # noqa: E402
 from ui_common import ENCODINGS, FILE_ACTIONS, LOOK_CHOICES, LOOK_SHARED, OPENINGS, ZOOM_STEPS  # noqa: E402
@@ -22,6 +22,7 @@ from ui_sidebar import EffectsSidebar  # noqa: E402
 from ui_view import View  # noqa: E402
 
 
+MENU_MAX = 500      # NFOs listed in the menu of an archive: with thousands, GTK takes seconds for every change
 C64_FRAME = 0.075   # the light blue border of the C64 theme: this share of the window width on every side, like the
 #                    original (about 8 % of the screen width), so it keeps its proportions at any zoom or window size
 
@@ -35,6 +36,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         self._tick, self._last_frame, self._fx_time = None, 0, 0.0   # the frame clock; seconds into the effect on opening
         self.loading, self.boot_kind = None, "loader"   # seconds into the tape loader or the DOS boot on opening, or None
         self.name, self._monitor, self._reread_pending = "", None, False
+        self.members, self.member = [], 0   # the names of the NFOs in the open archive, and which one is shown
         self.page = Page(self.cfg, self.cfg["zoom"] / 100)
         self.view = View(self.page)
         self.scroller = Gtk.ScrolledWindow(child=self.view, vexpand=True)
@@ -86,7 +88,16 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         self.toasts = Adw.ToastOverlay(child=self.stack)
 
         self.title = Adw.WindowTitle(title="NfoGlow")
-        self.bar = Adw.HeaderBar(title_widget=self.title)
+        # only for an archive with several NFOs: which one is shown, and a menu of all of them
+        self.members_menu, self._members_listed = Gio.Menu(), []
+        self.members_label = Gtk.Label(css_classes=["numeric"])   # a child: with a label of its own the arrow always shows
+        self.members_button = Gtk.MenuButton(child=self.members_label, menu_model=self.members_menu, always_show_arrow=True,
+                                             visible=False, valign=Gtk.Align.CENTER, css_classes=["flat"],
+                                             tooltip_text=_("NFOs in this archive (← →)"))
+        title = Gtk.Box()
+        title.append(self.title)
+        title.append(self.members_button)
+        self.bar = Adw.HeaderBar(title_widget=title)
         # left: Open and the view (art or text); right: search, the effects sidebar and the main menu.
         # Everything else lives in the sidebar, which pushes the NFO aside instead of covering it.
         self.bar.pack_start(Adw.SplitButton(icon_name="document-open-symbolic", tooltip_text=_("Open (Ctrl+O)"),
@@ -124,6 +135,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         self.set_content(view)
         narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 720sp"))
         narrow.add_setter(self.split, "collapsed", True)   # small windows: the sidebar lies over the NFO instead
+        narrow.add_setter(self.members_button, "always-show-arrow", False)   # else the header is wider than the window
         self.add_breakpoint(narrow)
 
         for name, cb in (("open", self.open_dialog), ("save-png", lambda *a: self.export(".png")),
@@ -145,12 +157,15 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         a = Gio.SimpleAction.new_stateful("view", GLib.VariantType("s"), GLib.Variant("s", "art"))
         a.connect("activate", lambda _a, v: self._set_text_only(v.unpack() == "text"))
         self.add_action(a)
+        a = Gio.SimpleAction.new_stateful("member", GLib.VariantType("i"), GLib.Variant("i", 0))
+        a.connect("activate", lambda _a, v: self.show_member(v.unpack()))
+        self.add_action(a)
         self._zoom_before_fit = None
         self._margin = 0   # the C64 border now around the view
         self._animate_update()
         # keep fitting while the window is resized
         self.scroller.get_hadjustment().connect("notify::page-size", self._resized)
-        for name in (*FILE_ACTIONS, "view"):
+        for name in (*FILE_ACTIONS, "view", "member"):
             self.lookup_action(name).set_enabled(False)   # until a file is open
         drop = Gtk.DropTarget.new(Gio.File, Gdk.DragAction.COPY)
         drop.connect("drop", lambda _d, f, *a: self.load(f.get_path()) or True)
@@ -244,18 +259,22 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
 
     # ------------------------------------------------------------ file
 
-    def load(self, path, resize=True, remember=True, browsing=False):
+    def load(self, path, resize=True, remember=True, browsing=False, member=None, quiet=False):
+        """Show a file. Returns whether that worked; if not, a toast says why (unless quiet) and the old file stays."""
         if not path:   # a Gio.File without a local path: a web link dropped from a browser, an sftp:// argument
             self.toast(_("Only files on this computer can be opened."))
-            return
+            return False
         path = real_path(path)
         try:
-            self.data, self.name = read(path)
+            self.data, self.name, self.members, self.member = read_member(path, member)
         except OSError as e:
-            self.toast(_("Cannot open {name}: {error}").format(name=os.path.basename(path), error=e.strerror or e))
-            return
-        self.path, self._siblings_of = path, None   # the folder is listed again for a newly loaded file
-        for name in (*FILE_ACTIONS, "view"):
+            if not quiet:
+                self.toast(_("Cannot open {name}: {error}").format(name=os.path.basename(path), error=e.strerror or e))
+            return False
+        if path != self.path or not member:
+            self._siblings_of = None   # the folder is listed again for a newly loaded file
+        self.path = path
+        for name in (*FILE_ACTIONS, "view", "member"):
             self.lookup_action(name).set_enabled(True)
         self._watch(path)
         if remember:   # not when a new window only shows the same file again (language change, reset)
@@ -267,6 +286,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
             self.start_opening(short=browsing)
         if resize and not self._fitting():   # with "fit width" the window decides the zoom, not the other way round
             self._size_to_page()
+        return True
 
     def _watch(self, path):
         """Reload when the file changes on disk (handy while drawing an NFO in an editor)."""
@@ -291,7 +311,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         if not self.path:
             return
         try:
-            self.data, self.name = read(self.path)
+            self.data, self.name, self.members, self.member = read_member(self.path, self.shown_member())
         except OSError as e:
             if not quiet:
                 self.toast(_("Cannot open {name}: {error}").format(
@@ -314,7 +334,33 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
             self._siblings_cache, self._siblings_of = [os.path.join(folder, n) for n in names], self.path
         return self._siblings_cache
 
+    def shown_member(self):
+        """(index, name) of the NFO shown from an archive, else None."""
+        return (self.member, self.members[self.member]) if self.members else None
+
+    def show_member(self, i, quiet=False):
+        return self.load(self.path, resize=False, browsing=True, member=(i, self.members[i]), quiet=quiet)
+
+    def _show_members(self):
+        self.members_button.set_visible(len(self.members) > 1)
+        position = f"{self.member + 1}/{len(self.members)}"
+        self.members_label.set_label(position)
+        self.members_button.get_first_child().update_property(   # the button inside has the focus, but no tooltip
+            [Gtk.AccessibleProperty.LABEL], [f"{self.members_button.get_tooltip_text()} {position}"])
+        if self.members != self._members_listed:
+            self._members_listed = self.members
+            self.members_menu.remove_all()
+            for i, name in enumerate(self.members[:MENU_MAX]):
+                self.members_menu.append(name.replace("_", "__"), f"win.member({i})")   # "_" would be a mnemonic
+        self.lookup_action("member").set_state(GLib.Variant("i", self.member))
+
     def browse(self, step):
+        """The next or previous NFO: first through the open archive, then on to the next file of the folder."""
+        failed = False   # a damaged one is skipped, with one toast; 100 in a row are enough
+        for i in range(self.member + step, len(self.members) if step > 0 else -1, step)[:100]:
+            if self.show_member(i, quiet=failed):
+                return
+            failed = True
         files = self._siblings()
         i = files.index(self.path) + step if self.path in files else -1
         if 0 <= i < len(files):
@@ -344,7 +390,8 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         return True
 
     def _size_to_page(self):
-        """Window as big as the NFO, within 90 % of the screen; tiny or empty files get a minimum size."""
+        """Window as big as the NFO, within 90 % of the screen; tiny or empty files get a minimum size, in which the
+        header fits in every language."""
         if self.is_maximized() or self.is_fullscreen():
             return
         display = self.get_display()
@@ -357,18 +404,20 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         height = self.page.height + header + (2 * round(C64_FRAME * width) if c64 else 0)
         if screen:
             width, height = min(width, int(screen.width * .9)), min(height, int(screen.height * .9))
-        self.set_default_size(max(width, 600), max(height, 420))
+        self.set_default_size(max(width, 620), max(height, 420))
 
     def reload(self):
         fill(self.page, self.data, self.cfg["encoding"], self.text_only)
         self.view.refresh()
         self.stack.set_visible_child_name("page")
         self.set_title(self.name)
-        self.title.set_title(self.name)
+        # among several NFOs the name of this one counts; behind the archive's name it would be cut off
+        self.title.set_title(self.name.split(" › ")[-1] if len(self.members) > 1 else self.name)
         files = self._siblings()
         position = f"{files.index(self.path) + 1} / {len(files)} · " if len(files) > 1 and self.path in files else ""
         self.title.set_subtitle(f"{position}{self.page.cols} × {len(self.page.rows)} · {self.page.label} · "
                                 f"{len(self.data) / 1024:.1f} KB")
+        self._show_members()
         if self.search.get_search_mode():
             self.find()
         if self._fitting():

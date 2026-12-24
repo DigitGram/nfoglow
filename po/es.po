@@ -444,8 +444,8 @@ msgstr "Acercar"
 msgid "Scroll up"
 msgstr "Desplazar hacia arriba"
 
-msgid "Next NFO in the folder"
-msgstr "Siguiente NFO de la carpeta"
+msgid "Next NFO"
+msgstr "Siguiente NFO"
 
 msgid "Space"
 msgstr "Espacio"
@@ -459,8 +459,8 @@ msgstr "Cerrar la ventana"
 msgid "View"
 msgstr "Vista"
 
-msgid "Previous NFO in the folder"
-msgstr "NFO anterior de la carpeta"
+msgid "Previous NFO"
+msgstr "NFO anterior"
 
 msgid "Keyboard shortcuts"
 msgstr "Atajos de teclado"
@@ -659,6 +659,9 @@ msgstr "No se ha guardado"
 
 msgid "Choose another name"
 msgstr "Elegir otro nombre"
+
+msgid "NFOs in this archive (← →)"
+msgstr "NFO de este archivo comprimido (← →)"
 
 msgid "Only files on this computer can be opened."
 msgstr "Solo se pueden abrir archivos de este equipo."

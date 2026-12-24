@@ -444,8 +444,8 @@ msgstr "拡大"
 msgid "Scroll up"
 msgstr "上にスクロール"
 
-msgid "Next NFO in the folder"
-msgstr "フォルダー内の次の NFO"
+msgid "Next NFO"
+msgstr "次の NFO"
 
 msgid "Space"
 msgstr "スペース"
@@ -459,8 +459,8 @@ msgstr "ウィンドウを閉じる"
 msgid "View"
 msgstr "表示"
 
-msgid "Previous NFO in the folder"
-msgstr "フォルダー内の前の NFO"
+msgid "Previous NFO"
+msgstr "前の NFO"
 
 msgid "Keyboard shortcuts"
 msgstr "キーボードショートカット"
@@ -659,6 +659,9 @@ msgstr "保存されませんでした"
 
 msgid "Choose another name"
 msgstr "別の名前を選ぶ"
+
+msgid "NFOs in this archive (← →)"
+msgstr "このアーカイブ内の NFO (← →)"
 
 msgid "Only files on this computer can be opened."
 msgstr "このコンピューター上のファイルだけを開けます。"

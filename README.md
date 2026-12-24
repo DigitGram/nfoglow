@@ -60,7 +60,7 @@ NfoGlow paints them as exact pixels, optionally with a soft glow, and keeps the 
 - **Random look.** Roll a new combination with one click, keep it or get a fresh one at every start. Ctrl+Z undoes any change.
 - **Music.** Nine built-in chiptunes by Stennish, or your own folder of MOD, XM, S3M, IT, OGG, MP3, FLAC and WAV (e.g. from [The Mod Archive](https://modarchive.org)). Off by default.
 - **Reads old NFOs right.** CP437 out of the box, broken UTF-8 repaired, CP850 and Latin-1 on request. ANSI art in 16, 256 and true colour, SAUCE included.
-- **Handy.** Open straight from a ZIP or ReScene `.srr`, browse a release folder with ← and →, reload on file change, search (Ctrl+F), clickable links, zoom, text-only view (Ctrl+T) and copying without the art.
+- **Handy.** Open straight from a ZIP or ReScene `.srr`, browse a release folder or the NFOs in an archive with ← and →, reload on file change, search (Ctrl+F), clickable links, zoom, text-only view (Ctrl+T) and copying without the art.
 - **Themes.** Light, Dark, Black & White, Amber, Terminal, Paper, C64 and Custom, with any monospace font.
 - **Share your look.** Copy look puts one line of text on the clipboard, Paste look applies it. No paths or file lists are shared.
 - **Save as PNG or PDF** (Ctrl+S), also from the shell: `nfoglow --png out.png file.nfo`.
@@ -198,7 +198,7 @@ that also clears the list.
 | Keys | Action |
 | --- | --- |
 | Ctrl+O | Open |
-| ← → | Previous, next NFO in the folder |
+| ← → | Previous, next NFO in the archive or folder |
 | Space, Shift+Space | Page down, up |
 | F5, Ctrl+R | Reload |
 | Ctrl+F, Enter, Shift+Enter | Search, next, previous match |
