@@ -37,13 +37,16 @@ def real_path(path):
 
 def decode(data, enc="auto"):
     """bytes -> (text, encoding label, SAUCE width or None).
-    Auto: UTF-8 when the bytes are valid UTF-8, else CP437 (the NFO standard)."""
+    Auto: UTF-16 with its mark at the start ("Unicode" in the old Windows Notepad), UTF-8 when the bytes are valid
+    UTF-8, else CP437 (the NFO standard)."""
     width = None
     if len(data) >= 128 and data[-128:].startswith(b"SAUCE00"):
         width = int.from_bytes(data[-128 + 96:-128 + 98], "little") or None   # TInfo1 = columns for ANSI
         data = data[:-128]
         cut = data.rfind(b"\x1a")   # EOF marker; only SAUCE comments follow it
         data = data[:cut] if cut >= 0 else data
+    if enc == "auto" and data.startswith((b"\xff\xfe", b"\xfe\xff")) and b"\0" in data:   # a NUL byte: not just two CP437 characters
+        return data.decode("utf-16", "replace"), "UTF-16", width
     data = data.rstrip(b"\x1a")
     if data.startswith(b"\xef\xbb\xbf"):
         data = data[3:]

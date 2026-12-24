@@ -69,6 +69,13 @@ def test_ansi_moves_right_from_a_full_row():
     assert decode.parse_ansi("X" * 80 + "\r\n\x1b[10CY")[0] == ["X" * 80, " " * 10 + "Y"]   # no empty row
 
 
+def test_utf16():
+    text = "Hello ███ NFO\r\n"
+    for enc in ("utf-16-le", "utf-16-be"):
+        assert decode.decode(("\ufeff" + text).encode(enc))[:2] == (text, "UTF-16")
+    assert decode.decode(b"\xff\xfe\xdb\xdb art")[1] == "CP437"   # the same two bytes, but no UTF-16
+
+
 def test_ansi_clears_the_screen_and_lines():
     def lines(text):
         return decode.parse_ansi(text)[0]

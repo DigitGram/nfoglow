@@ -19,7 +19,7 @@ Everything is in `src/`:
 | --- | --- |
 | `nfoglow.py` | Starts the app; also `--png` and `--version` |
 | `core.py` | Version, settings file, themes and palettes, the block-character table (no GTK) |
-| `decode.py` | Bytes to text: CP437 and UTF-8, broken encodings, ANSI, ZIP and `.srr` (no GTK) |
+| `decode.py` | Bytes to text: CP437, UTF-8 and UTF-16, broken encodings, ANSI, ZIP and `.srr` (no GTK) |
 | `page.py` | The page and everything drawn on it: blocks, text, glow and the animations (cairo; PNG/PDF) |
 | `gpu.py` | The same page for the window, put together by the graphics card |
 | `overlays.py` | What lies over the window: scanlines, the live CRT, the sine scroller and the tape loader and DOS boot |
