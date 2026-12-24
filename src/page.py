@@ -757,7 +757,7 @@ class Page:
         cr = cairo.Context(s)
         if pdf:
             self.paint(cr)
-        if self.cfg.get("crt"):
+        if self.cfg.get("crt") and not self.plain:
             crt_static(cr, self.width, self.height, pattern=self.cfg.get("crt_mask", "lines"))
         if pdf:
             s.finish()

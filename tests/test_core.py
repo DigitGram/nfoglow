@@ -128,6 +128,17 @@ def test_export_leaves_out_search_and_refuses_a_too_long_png():
     assert (out / "long.pdf").stat().st_size > 0
 
 
+def test_export_of_the_text_only_view_has_no_tube():
+    page = pages.Page({**CFG, "crt": True})
+    page.plain = True
+    page.set_text("only text")
+    with tempfile.TemporaryDirectory() as d:
+        page.export(f"{d}/tube.png")
+        page.cfg["crt"] = False
+        page.export(f"{d}/plain.png")
+        assert Path(d, "tube.png").read_bytes() == Path(d, "plain.png").read_bytes()
+
+
 def test_export_never_replaces_an_nfo():
     import os
     from unittest import mock
