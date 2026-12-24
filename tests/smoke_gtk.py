@@ -118,6 +118,18 @@ class Smoke(ui_app.App):
             w.browse(1)   # gone: the window keeps what it shows
             shows("1.nfo", "1/1503")
             w.load(DEMO)
+        def arrows_skip_a_file_that_cannot_be_read():
+            folder = Path(tempfile.mkdtemp())
+            (folder / "b.nfo").write_bytes(bytes(5 << 20))   # too big
+            (folder / "c.srr").write_bytes(b"no SRR")
+            for name in ("a.nfo", "d.nfo"):
+                (folder / name).write_text(name)
+            w.load(str(folder / "a.nfo"))
+            for step, name in ((1, "d.nfo"), (-1, "a.nfo"), (-1, "a.nfo")):
+                w.browse(step)
+                if w.name != name:
+                    raise AssertionError(f"the arrow keys should have gone to {name}, the window shows {w.name}")
+            w.load(DEMO)
         def only_a_click_on_a_link_opens_it():
             path = Path(tempfile.mkdtemp(), "a.nfo")
             path.write_text("hello\nwww.example.org")
@@ -406,6 +418,7 @@ class Smoke(ui_app.App):
             a_closed_window_saves_nothing,
             lambda: w.present(),
             arrows_go_through_the_archive,
+            arrows_skip_a_file_that_cannot_be_read,
             only_a_click_on_a_link_opens_it,
             export_spares_the_open_file,
             lambda: alerts[-1].emit("response", "again"),

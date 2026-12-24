@@ -368,11 +368,12 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
                 return
             failed = True
         files = self._siblings()
-        i = files.index(self.path) + step if self.path in files else -1
-        if 0 <= i < len(files):
-            self.load(files[i], resize=False, browsing=True)   # a jumping window while browsing would be annoying
-        else:
-            self.error_bell()
+        at = files.index(self.path) if self.path in files else None
+        for i in range(at + step, len(files) if step > 0 else -1, step)[:100] if at is not None else ():
+            if self.load(files[i], resize=False, browsing=True, quiet=failed):   # a jumping window would be annoying
+                return
+            failed = True
+        self.error_bell()
 
     def _key(self, _c, keyval, _code, state):
         if state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK):
