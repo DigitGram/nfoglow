@@ -774,6 +774,9 @@ def test_starfield_and_modem_build_up():
     page.set_text("abc\ndef")
     page.reveal = 5   # "abc", line break, "d" shown
     assert page._reveal_cell() == (1, 1) and page.total_chars() == 8
+    part = bytes(page.render().get_data())
+    page.reveal = None
+    assert part == bytes(page.render().get_data())   # an export during the build-up has the whole page
 
 
 def test_sine_scroller_moves_its_letters():

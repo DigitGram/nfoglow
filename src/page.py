@@ -2,7 +2,7 @@
 # Copyright (C) 2026 DigitGram
 """The page: one NFO laid out in a monospace grid and drawn with cairo. Block characters become exact rectangles
 (cached as an image and only coloured per frame), text stays crisp, and the effects that belong to the NFO
-(glow, colour ramp, colour cycling, stars, modem build-up) are drawn here too.
+(glow, colour ramp, colour cycling, stars) are drawn here too.
 This cairo drawing makes the PNG/PDF export; the window shows the same picture through gpu.py, which places the
 images made here (blocks, glow) and the shared numbers (bars, cycling, pulse) on the graphics card."""
 import contextlib
@@ -520,28 +520,13 @@ class Page:
         return p
 
     def paint(self, cr, ox=0, background=True):
-        """The page as exported: no search matches, no selection (the window draws those, gpu._under).
+        """The page as exported: always whole, no search matches, no selection (the window draws those, see gpu.py).
         background=False: the caller has drawn it (and the stars)."""
-        bg, tx, _art, _link = self._colors()
         if background:
-            cr.set_source_rgb(*bg)
+            cr.set_source_rgb(*self._colors()[0])
             cr.paint()
             self.stars(cr, self.width, self.height)
-        if self.reveal is None:
-            self._paint_page(cr, ox)
-            return
-        # modem build-up: everything before the current character, then a block cursor
-        r, c = self._reveal_cell()
-        x0, y0 = round(ox + self.padx), round(self.pady)
-        cr.save()
-        cr.rectangle(0, 0, self.width + ox * 2, y0 + r * self.ch)
-        cr.rectangle(0, y0 + r * self.ch, x0 + c * self.cw, self.ch)
-        cr.clip()
         self._paint_page(cr, ox)
-        cr.restore()
-        cr.set_source_rgb(*tx)
-        cr.rectangle(x0 + c * self.cw, y0 + r * self.ch, self.cw, self.ch)
-        cr.fill()
 
     def _reveal_cell(self):
         """(row, column) of the character the modem build-up has reached."""
