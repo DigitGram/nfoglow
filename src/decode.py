@@ -17,6 +17,7 @@ MAX_ROWS = 10000               # ANSI art ends here, so a bad file cannot make m
 MAX_CELLS = 2_000_000          # ANSI lines end here: a SAUCE width of 65535 times 10000 rows would fill the memory
 
 
+LABELS = {"cp437": "CP437", "cp850": "CP850", "latin-1": "Latin-1", "utf-8": "UTF-8"}   # the encodings to choose from
 PORTAL_DOCS = f"/run/user/{os.getuid()}/doc/"
 
 
@@ -60,7 +61,7 @@ def decode(data, enc="auto"):
             if enc == "utf-8":
                 return data.decode("utf-8", "replace"), "UTF-8", width
     enc = "cp437" if enc == "auto" else enc
-    return data.decode(enc, "replace"), {"cp437": "CP437", "cp850": "CP850", "latin-1": "Latin-1"}[enc], width
+    return data.decode(enc, "replace"), LABELS[enc], width
 
 
 def _undo_double_encoding(text):

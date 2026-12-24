@@ -217,7 +217,7 @@ that also clears the list.
 
 ```sh
 nfoglow FILE...                    # open files, one window each
-nfoglow --png OUT.png FILE         # render FILE to an image, with your theme and font
+nfoglow --png OUT.png FILE         # render FILE to an image, with your theme, font and encoding
 nfoglow --png OUT.pdf FILE         # or to a PDF; the text stays selectable
 nfoglow --version
 ```

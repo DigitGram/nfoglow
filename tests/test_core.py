@@ -133,7 +133,7 @@ def test_export_never_replaces_an_nfo():
     from unittest import mock
     import nfoglow
     demo = (ROOT / "docs" / "demo.nfo").read_bytes()
-    with tempfile.TemporaryDirectory() as d, mock.patch.object(core, "load_settings", lambda: dict(core.DEFAULTS)):
+    with tempfile.TemporaryDirectory() as d, mock.patch.object(core, "load_settings", lambda *_a, **_k: dict(core.DEFAULTS)):
         def run(out, source):
             with mock.patch("sys.stderr"):
                 return nfoglow.main(["nfoglow", "--png", f"{d}/{out}", f"{d}/{source}"])
@@ -631,6 +631,21 @@ def test_music_fades():
     assert player.playing and player._off == 1.0      # still playing while it fades out
     player.stop()
     assert not player.playing
+
+
+def test_the_command_line_uses_the_encoding_setting():
+    import json
+    import os
+    import subprocess
+    with tempfile.TemporaryDirectory() as d:
+        Path(d, "nfoglow").mkdir()
+        Path(d, "a.nfo").write_bytes(b"\xb5\xb6\xb7")
+        def export(encoding):
+            Path(d, "nfoglow", "settings.json").write_text(json.dumps({"encoding": encoding}))
+            subprocess.run([sys.executable, str(ROOT / "src" / "nfoglow.py"), "--png", f"{d}/a.png", f"{d}/a.nfo"],
+                           env={**os.environ, "XDG_CONFIG_HOME": d}, check=True)
+            return Path(d, "a.png").read_bytes()
+        assert export("cp850") != export("auto") == export("nonsense")
 
 
 def test_pulse_follows_what_is_heard():

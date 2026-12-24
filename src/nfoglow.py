@@ -4,7 +4,7 @@
 """NfoGlow: a viewer for NFO and ANSI art.
 
   nfoglow [FILE...]                    open files in windows
-  nfoglow --png OUT.png|OUT.pdf FILE   render FILE to an image or PDF (your theme and font)
+  nfoglow --png OUT.png|OUT.pdf FILE   render FILE to an image or PDF (your theme, font and encoding)
   nfoglow --version
 """
 import os
@@ -25,9 +25,11 @@ def main(argv):
     if cmd == ["--png"] and len(argv) == 4:
         import cairo
         import core
+        import decode
         import page as pages
+        cfg = core.load_settings({"encoding": ("auto", *decode.LABELS)})
         try:
-            page, _label, _size = pages.load(argv[3], core.load_settings())
+            page, _label, _size = pages.load(argv[3], cfg, enc=cfg["encoding"])
             page.export(argv[2], argv[3])
         except (OSError, cairo.Error) as e:   # a missing file, a page too big for a PNG, a full disk
             print(f"nfoglow: {e}", file=sys.stderr)
