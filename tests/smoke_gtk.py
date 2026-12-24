@@ -223,7 +223,7 @@ class Smoke(ui_app.App):
             dialog.force_close()
             if not note.called:
                 raise AssertionError("the note about the failed check is not in the preferences")
-        def a_new_language_keeps_the_nfo_of_the_archive():
+        def an_archive_and_two_dialogs_in_every_window():
             path = Path(tempfile.mkdtemp(), "a.srr")
             path.write_bytes(srr("a_1.nfo", "a_2.nfo"))
             for window in [x for x in self.get_windows() if isinstance(x, ui_app.Window)]:
@@ -231,6 +231,7 @@ class Smoke(ui_app.App):
                 window.browse(1)
                 self.preferences(parent=window)
                 self.shortcuts()   # a second dialog on top
+        def a_new_language_keeps_the_nfo_of_the_archive():
             old = self.get_windows()
             self._rebuild()
             if set(old) & set(self.get_windows()):
@@ -514,6 +515,8 @@ class Smoke(ui_app.App):
                 AssertionError("a reset should empty the recent files and switch the DOS font off")),
             lambda: None if self.cfg["theme"] == "dark" else (_ for _ in ()).throw(
                 AssertionError("a reset on a dark desktop should pick the Dark theme")),
+            an_archive_and_two_dialogs_in_every_window,
+            lambda: None,   # libadwaita 1.5 cannot close a dialog that is not on the screen yet
             a_new_language_keeps_the_nfo_of_the_archive,
             lambda: self.quit(),
         ]
