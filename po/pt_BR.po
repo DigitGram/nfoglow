@@ -651,6 +651,15 @@ msgstr "Voltar às cores do tema"
 msgid "This NFO is too long for a PNG. Save it as a PDF instead."
 msgstr "Este NFO é longo demais para um PNG. Salve-o como PDF."
 
+msgid "An export cannot replace NFO, text or archive files. Choose a name ending in .png or .pdf."
+msgstr "Uma exportação não pode substituir arquivos NFO, de texto ou compactados. Escolha um nome terminado em .png ou .pdf."
+
+msgid "Not saved"
+msgstr "Não foi salvo"
+
+msgid "Choose another name"
+msgstr "Escolher outro nome"
+
 msgid "Only files on this computer can be opened."
 msgstr "Só é possível abrir arquivos deste computador."
 

@@ -13,6 +13,7 @@ import tempfile
 import traceback
 faulthandler.dump_traceback_later(90, exit=True)   # a hang (e.g. no window came up) fails instead of waiting
 from pathlib import Path
+from unittest import mock
 
 os.environ["XDG_CONFIG_HOME"] = tempfile.mkdtemp()   # never touch the real settings
 os.environ["ADW_DEBUG_COLOR_SCHEME"] = "prefer-dark"   # a desktop in dark mode: a reset picks the Dark theme
@@ -44,6 +45,7 @@ def silent_player(self):   # the smoke test never plays on the speakers
 music.Player.__init__ = silent_player
 
 
+save_dialog = mock.Mock()   # stands in for the file chooser
 alerts = []   # the questions the app asks, to look at them
 _choose = Adw.AlertDialog.choose
 Adw.AlertDialog.choose = lambda d, *a: (alerts.append(d), _choose(d, *a))[1]
@@ -55,6 +57,20 @@ class Smoke(ui_app.App):
         w.set_default_size(640, 600)   # narrow: the sidebar collapses over the NFO
         w.present()
         out = tempfile.mkdtemp()
+        def export_spares_the_open_file():
+            before, asked = Path(DEMO).read_bytes(), len(alerts)
+            copy = Path(out, "copy.nfo")
+            copy.write_bytes(before)
+            w.load(str(copy))
+            for name in ("saved.png", "copy.nfo"):
+                save_dialog.save_finish.return_value = Gio.File.new_for_path(f"{out}/{name}")
+                w._saved(save_dialog, None)
+            if copy.read_bytes() != before or len(alerts) != asked + 1 or Path(out, "saved.png").read_bytes()[1:4] != b"PNG":
+                raise AssertionError("the save dialog replaced the open NFO or did not save")
+            w.load(DEMO)
+        def another_name_opens_the_save_dialog_again():
+            if save_dialog.save.call_count != 1:
+                raise AssertionError("\"Choose another name\" did not open the save dialog again")
         def remembered_sidebar():   # neither the start nor folding it in a narrow window may forget it
             if not self.cfg["sidebar"]:
                 raise AssertionError("the sidebar was open when NfoGlow closed, but the setting got lost")
@@ -270,6 +286,9 @@ class Smoke(ui_app.App):
             lambda: (other.append(ui_app.Window(self)), other[0].load(DEMO), other[0].present(), other[0].close()),
             closed_window_stops_watching,
             lambda: w.present(),
+            export_spares_the_open_file,
+            lambda: alerts[-1].emit("response", "again"),
+            another_name_opens_the_save_dialog_again,
             lambda: (w.page.export(f"{out}/a.png"), w.page.export(f"{out}/a.pdf")),
             lambda: self.preferences(),
             every_choice_has_its_gear,

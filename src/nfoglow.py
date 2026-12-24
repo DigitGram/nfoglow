@@ -28,7 +28,7 @@ def main(argv):
         import page as pages
         try:
             page, _label, _size = pages.load(argv[3], core.load_settings())
-            page.export(argv[2])
+            page.export(argv[2], argv[3])
         except (OSError, cairo.Error) as e:   # a missing file, a page too big for a PNG, a full disk
             print(f"nfoglow: {e}", file=sys.stderr)
             return 1

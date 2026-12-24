@@ -651,6 +651,15 @@ msgstr "Повернутися до кольорів теми"
 msgid "This NFO is too long for a PNG. Save it as a PDF instead."
 msgstr "Цей NFO задовгий для PNG. Збережіть його як PDF."
 
+msgid "An export cannot replace NFO, text or archive files. Choose a name ending in .png or .pdf."
+msgstr "Експорт не може замінити файли NFO, текстові файли чи архіви. Виберіть назву, що закінчується на .png або .pdf."
+
+msgid "Not saved"
+msgstr "Не збережено"
+
+msgid "Choose another name"
+msgstr "Вибрати іншу назву"
+
 msgid "Only files on this computer can be opened."
 msgstr "Відкривати можна лише файли на цьому комп’ютері."
 

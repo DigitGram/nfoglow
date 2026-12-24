@@ -651,6 +651,15 @@ msgstr "恢复为主题颜色"
 msgid "This NFO is too long for a PNG. Save it as a PDF instead."
 msgstr "此 NFO 太长，无法保存为 PNG。请改为保存为 PDF。"
 
+msgid "An export cannot replace NFO, text or archive files. Choose a name ending in .png or .pdf."
+msgstr "导出不能替换 NFO、文本或压缩包文件。请选择以 .png 或 .pdf 结尾的名称。"
+
+msgid "Not saved"
+msgstr "未保存"
+
+msgid "Choose another name"
+msgstr "选择其他名称"
+
 msgid "Only files on this computer can be opened."
 msgstr "只能打开本机上的文件。"
 

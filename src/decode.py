@@ -10,6 +10,7 @@ import zlib
 from core import VGA, is_art
 
 NFO_SUFFIXES = (".nfo", ".diz", ".ans", ".asc")
+ARCHIVES = (".zip", ".srr")
 BROWSE_SUFFIXES = (*NFO_SUFFIXES, ".srr")   # what the arrow keys step through in a folder
 MAX_MEMBER = 4 * 1024 * 1024   # largest NFO read from a ZIP; guards against zip bombs
 MAX_ROWS = 10000               # ANSI art ends here, so a bad file cannot make millions of lines
@@ -244,7 +245,7 @@ def read(path):
     """(bytes, display name) of an NFO file, or of the NFO inside a ZIP or a pyReScene .srr
     (the first .nfo, else .diz/.ans/.asc). Raises OSError for unreadable files and archives without an NFO."""
     low = path.lower()
-    if low.endswith((".zip", ".srr")):
+    if low.endswith(ARCHIVES):
         try:
             if low.endswith(".zip"):
                 with zipfile.ZipFile(path) as z:

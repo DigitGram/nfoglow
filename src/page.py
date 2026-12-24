@@ -5,9 +5,13 @@
 (glow, colour ramp, colour cycling, stars, modem build-up) are drawn here too.
 This cairo drawing makes the PNG/PDF export; the window shows the same picture through gpu.py, which places the
 images made here (blocks, glow) and the shared numbers (bars, cycling, pulse) on the graphics card."""
+import contextlib
+import io
 import math
+import os
 import random
 import re
+import shutil
 
 import cairo
 import gi
@@ -17,7 +21,7 @@ from gi.repository import GLib, Pango, PangoCairo  # noqa: E402
 
 from core import (BASE_PX, BLOCKS, C64_CYCLE, DEFAULTS, FO, FONT, GLYPH_ART, SQUARE, VGA, ZOOM_MAX, ZOOM_MIN, _CTRL,  # noqa: E402
                   _hex, clean_text, is_art, theme_colors)
-from decode import decode, is_ansi, parse_ansi, read  # noqa: E402
+from decode import ARCHIVES, NFO_SUFFIXES, PORTAL_DOCS, decode, is_ansi, parse_ansi, read, real_path  # noqa: E402
 from overlays import crt_static  # noqa: E402
 
 
@@ -56,6 +60,42 @@ MAX_IMAGE = 32767              # cairo cannot make an image wider or higher than
 
 class TooBig(OSError):
     """The page is too big for a PNG (a PDF has no such limit)."""
+
+
+class WouldOverwrite(OSError):
+    """The export would replace an NFO or an archive with a picture."""
+
+
+def _check_target(path, source):
+    """Never export over the open file, nor over any other NFO: `--png a.nfo a.png` is a slip of the hand."""
+    real = os.path.realpath(real_path(path))   # through links, and in a Flatpak to the path that `source` has
+    same = source and os.path.exists(source) and os.path.exists(real) and os.path.samefile(real, source)
+    if same or real.lower().endswith((*NFO_SUFFIXES, *ARCHIVES, ".txt")):
+        raise WouldOverwrite(f"{path}: an export cannot replace an NFO, text or archive file; use a name ending in .png or .pdf")
+
+
+def _save(path, data):
+    """Write to a second file first, so that a full disk leaves an older picture as it was."""
+    real = os.path.realpath(path)   # a symlink stays one
+    old = os.path.exists(path)
+    if (path.startswith((PORTAL_DOCS, "/dev/", "/proc/")) or not os.access(os.path.dirname(real), os.W_OK)
+            or old and not (os.path.isfile(path) and os.access(path, os.W_OK))):
+        with open(path, "wb") as f:   # the Flatpak portal, /dev/stdout, a folder that takes no new files
+            f.write(data)
+        return
+    # not the name of the picture plus an ending: that one may already be as long as a name can be
+    part = os.path.join(os.path.dirname(real), f".nfoglow-{os.urandom(8).hex()}.part")
+    try:
+        with open(part, "xb") as f:
+            f.write(data)
+        if old:
+            with contextlib.suppress(OSError):   # some network folders have no file modes
+                shutil.copymode(real, part)
+        os.replace(part, real)
+    except BaseException:   # also Ctrl+C
+        if os.path.exists(part):
+            os.unlink(part)
+        raise
 
 
 def flicker(t):
@@ -720,12 +760,14 @@ class Page:
         lay.set_text(s, -1)
         return lay
 
-    def export(self, path):
-        """PNG, or PDF (vector, text stays selectable) when path ends in .pdf."""
+    def export(self, path, source=None):
+        """PNG, or PDF (vector, text stays selectable) when path ends in .pdf. source: the open file, never overwritten."""
+        _check_target(path, source)
         pdf = path.lower().endswith(".pdf")
         if not pdf and (max(self.width, self.height) > MAX_IMAGE or self.width * self.height > 100e6):   # 100e6: 400 MB
             raise TooBig(f"the page is {self.width} x {self.height} pixels, a PNG can have {MAX_IMAGE}; save a PDF")
-        s = cairo.PDFSurface(path, max(self.width, 1), max(self.height, 1)) if pdf else self.render()
+        out = io.BytesIO()
+        s = cairo.PDFSurface(out, max(self.width, 1), max(self.height, 1)) if pdf else self.render()
         cr = cairo.Context(s)
         if pdf:
             self.paint(cr)
@@ -734,7 +776,8 @@ class Page:
         if pdf:
             s.finish()
         else:
-            s.write_to_png(path)
+            s.write_to_png(out)
+        _save(path, out.getvalue())
 
     def render(self):
         """The whole page as an image surface."""

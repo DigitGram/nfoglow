@@ -960,6 +960,18 @@ msgid "About NfoGlow"
 msgstr ""
 
 #: src/ui_window.py
+msgid "Not saved"
+msgstr ""
+
+#: src/ui_window.py
+msgid "An export cannot replace NFO, text or archive files. Choose a name ending in .png or .pdf."
+msgstr ""
+
+#: src/ui_window.py
+msgid "Choose another name"
+msgstr ""
+
+#: src/ui_window.py
 msgid "NfoGlow presents {name} ... greetings to everyone who still draws by hand ... F9 opens the effects ... "
 msgstr ""
 

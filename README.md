@@ -223,7 +223,8 @@ nfoglow --version
 ```
 
 Rendering needs no window, so it works in a script or on a server. A page too long for a PNG (over 32767 pixels, or
-about 100 megapixels) is refused with a hint to save a PDF instead.
+about 100 megapixels) is refused with a hint to save a PDF instead. An export never overwrites the
+open file, nor any `.nfo`, `.diz`, `.ans`, `.asc`, `.txt`, `.zip` or `.srr` file.
 
 ## Translating
 

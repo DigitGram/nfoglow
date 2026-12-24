@@ -16,7 +16,7 @@ import music  # noqa: E402
 import overlays  # noqa: E402
 from decode import BROWSE_SUFFIXES, read, real_path  # noqa: E402
 from i18n import N_, _  # noqa: E402
-from page import Page, TooBig, fill  # noqa: E402
+from page import Page, TooBig, WouldOverwrite, fill  # noqa: E402
 from ui_common import ENCODINGS, FILE_ACTIONS, LOOK_CHOICES, LOOK_SHARED, OPENINGS, ZOOM_STEPS  # noqa: E402
 from ui_sidebar import EffectsSidebar  # noqa: E402
 from ui_view import View  # noqa: E402
@@ -429,11 +429,23 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         except GLib.Error:
             return
         try:
-            self.page.export(path)
+            self.page.export(path, self.path)
         except TooBig:
             self.toast(_("This NFO is too long for a PNG. Save it as a PDF instead."))
-        except Exception as e:   # cairo raises its own error types for full disks and bad paths
+        except WouldOverwrite:
+            self._ask_other_name(dialog)
+        except Exception as e:   # cairo raises its own error types
             self.toast(_("Could not save the image: {error}").format(error=e))
+
+    def _ask_other_name(self, save):
+        """A dialog, not a toast: nothing was saved, and the way on is another name."""
+        alert = Adw.AlertDialog.new(_("Not saved"), _("An export cannot replace NFO, text or archive files. Choose a name ending in .png or .pdf."))
+        alert.add_response("no", _("Cancel"))
+        alert.add_response("again", _("Choose another name"))
+        alert.set_response_appearance("again", Adw.ResponseAppearance.SUGGESTED)
+        alert.set_default_response("again")
+        alert.set_close_response("no")
+        alert.choose(self, None, lambda a, res: a.choose_finish(res) == "again" and save.save(self, None, self._saved))
 
     # ------------------------------------------------------------ view
 

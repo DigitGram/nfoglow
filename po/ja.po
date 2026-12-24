@@ -651,6 +651,15 @@ msgstr "テーマの色に戻す"
 msgid "This NFO is too long for a PNG. Save it as a PDF instead."
 msgstr "この NFO は PNG にするには長すぎます。代わりに PDF で保存してください。"
 
+msgid "An export cannot replace NFO, text or archive files. Choose a name ending in .png or .pdf."
+msgstr "エクスポートで NFO、テキスト、アーカイブのファイルを置き換えることはできません。.png または .pdf で終わる名前を選んでください。"
+
+msgid "Not saved"
+msgstr "保存されませんでした"
+
+msgid "Choose another name"
+msgstr "別の名前を選ぶ"
+
 msgid "Only files on this computer can be opened."
 msgstr "このコンピューター上のファイルだけを開けます。"
 

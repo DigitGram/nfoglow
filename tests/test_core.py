@@ -115,6 +115,70 @@ def test_export_leaves_out_search_and_refuses_a_too_long_png():
     assert (out / "long.pdf").stat().st_size > 0
 
 
+def test_export_never_replaces_an_nfo():
+    import os
+    from unittest import mock
+    import nfoglow
+    demo = (ROOT / "docs" / "demo.nfo").read_bytes()
+    with tempfile.TemporaryDirectory() as d, mock.patch.object(core, "load_settings", lambda: dict(core.DEFAULTS)):
+        def run(out, source):
+            with mock.patch("sys.stderr"):
+                return nfoglow.main(["nfoglow", "--png", f"{d}/{out}", f"{d}/{source}"])
+        for name in ("a.nfo", "b.NFO", "plain"):
+            Path(d, name).write_bytes(demo)
+        os.symlink("a.nfo", f"{d}/link.png")
+        os.link(f"{d}/plain", f"{d}/hard.png")
+        assert run("ok.png", "a.nfo") == 0 and Path(d, "ok.png").read_bytes()[:4] == b"\x89PNG"
+        assert run("ok.pdf", "plain") == 0 and Path(d, "ok.pdf").read_bytes()[:5] == b"%PDF-"
+        for out, source in (("a.nfo", "a.nfo"), ("./a.nfo", "a.nfo"), ("plain", "plain"), ("link.png", "a.nfo"), ("hard.png", "plain"),
+                            ("b.NFO", "ok.png"), ("new.zip", "a.nfo"), ("new.srr", "a.nfo")):   # ok.png: swapped arguments
+            assert run(out, source) == 1, out
+        assert {Path(d, n).read_bytes() for n in ("a.nfo", "b.NFO", "plain", "link.png", "hard.png")} == {demo}
+        assert len(os.listdir(d)) == 7   # no new.zip, no temporary file
+
+
+def test_failed_export_keeps_the_old_picture():
+    import os
+    from unittest import mock
+    page = pages.Page(CFG)
+    page.set_text("██ hello")
+    with tempfile.TemporaryDirectory() as d:
+        for name in ("x.png", "x.pdf"):
+            out = Path(d, name)
+            out.write_bytes(b"old")
+            out.chmod(0o640)
+            for broken in ("paint", None):
+                with mock.patch.object(page, broken, side_effect=OSError) if broken else mock.patch("os.replace", side_effect=OSError):
+                    try:
+                        page.export(str(out))
+                        raise AssertionError("expected OSError")
+                    except OSError:
+                        pass
+                assert out.read_bytes() == b"old" and len(os.listdir(d)) == 1, (name, broken)
+            os.symlink(name, f"{d}/link")
+            page.export(f"{d}/link" if name == "x.png" else str(out))
+            assert out.read_bytes()[1:4] in (b"PNG", b"PDF") and out.stat().st_mode & 0o777 == 0o640
+            assert os.path.islink(f"{d}/link")
+            os.unlink(f"{d}/link")
+            out.unlink()
+
+
+def test_export_to_unusual_places():
+    import os
+    from unittest import mock
+    page = pages.Page(CFG)
+    page.set_text("██ hello")
+    with tempfile.TemporaryDirectory() as d:
+        page.export(f"{d}/{'x' * 251}.png")   # as long as a name can be
+        with open(f"{d}/{'x' * 251}.png", "rb") as f, open(f"{d}/redirected", "w+b") as out:
+            page.export(f"/dev/fd/{out.fileno()}")   # like --png /dev/stdout FILE > redirected
+            out.seek(0)
+            assert out.read() == f.read() != b""
+        with mock.patch("shutil.copymode", side_effect=PermissionError):   # a network folder without file modes
+            page.export(f"{d}/{'x' * 251}.png")
+        assert len(os.listdir(d)) == 2
+
+
 def test_line_endings_crlf_cr_and_the_double_cr_of_some_nfos():
     for eol in ("\n", "\r\n", "\r", "\r\r\n"):
         page = pages.Page(CFG, 0.8)
