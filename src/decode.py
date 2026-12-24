@@ -12,6 +12,7 @@ NFO_SUFFIXES = (".nfo", ".diz", ".ans", ".asc")
 ARCHIVES = (".zip", ".srr")
 BROWSE_SUFFIXES = (*NFO_SUFFIXES, ".srr")   # what the arrow keys step through in a folder
 MAX_MEMBER = 4 * 1024 * 1024   # largest NFO read from a ZIP; guards against zip bombs
+MAX_SRR = 64 * 1024 * 1024     # an SRR stores proof pictures too; MAX_MEMBER holds for the NFO in it
 MAX_ROWS = 10000               # ANSI art ends here, so a bad file cannot make millions of lines
 MAX_CELLS = 2_000_000          # ANSI lines end here: a SAUCE width of 65535 times 10000 rows would fill the memory
 
@@ -215,11 +216,11 @@ def _nfos(entries):
                   key=lambda e: (rank(e[0]), e[0].count("/"), e[0].lower()))
 
 
-def _read_file(path):
-    """The bytes of a file, at most MAX_MEMBER: a video dropped by mistake or /dev/zero must not fill the memory."""
+def _read_file(path, limit=MAX_MEMBER):
+    """The bytes of a file, at most limit: a video dropped by mistake or /dev/zero must not fill the memory."""
     with open(path, "rb") as f:
-        data = f.read(MAX_MEMBER + 1)
-    if len(data) > MAX_MEMBER:
+        data = f.read(limit + 1)
+    if len(data) > limit:
         raise OSError("file too large")
     return data
 
@@ -274,7 +275,8 @@ def read_member(path, member=None):
                 names, index = pick()
                 data = z.read(nfos[index][1])
         else:
-            nfos = _nfos(srr_files(_read_file(path)).items())
+            files = srr_files(_read_file(path, MAX_SRR))
+            nfos = _nfos((name, data) for name, data in files.items() if len(data) <= MAX_MEMBER)
             names, index = pick()
             data = nfos[index][1]
     except OSError:

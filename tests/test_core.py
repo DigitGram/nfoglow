@@ -409,6 +409,9 @@ def test_srr():
         path = Path(d) / "Group-Release.srr"
         path.write_bytes(srr)
         assert decode.read(str(path)) == (b"\xdb\xdb NFO", "Group-Release.srr › group-release.nfo")
+        big = bytes(decode.MAX_MEMBER + 1)   # a proof picture may be bigger than an NFO may
+        path.write_bytes(srr + stored(b"proof.jpg", big) + stored(b"a.nfo", big))
+        assert decode.read_member(str(path))[0] == b"\xdb\xdb NFO"
 
 
 def _pixel(surface, x, y):
