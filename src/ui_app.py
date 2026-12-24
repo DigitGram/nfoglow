@@ -96,11 +96,11 @@ class App(SettingsDialog, Adw.Application):
             self.roll_look()
         self._show_look_state()
         self._allow_pulse()
-        for act, keys in (("win.open", "<Ctrl>o"), ("win.save-png", "<Ctrl>s"), ("win.copy", "<Ctrl>c"),
-                          ("win.select-all", "<Ctrl>a"), ("win.search", "<Ctrl>f"), ("win.text-only", "<Ctrl>t"),
+        # Ctrl+A, C and Z are in ui_window: a text field must get them first
+        for act, keys in (("win.open", "<Ctrl>o"), ("win.save-png", "<Ctrl>s"), ("win.search", "<Ctrl>f"), ("win.text-only", "<Ctrl>t"),
                           ("win.zoom-in", "<Ctrl>plus <Ctrl>equal <Ctrl>KP_Add"),
                           ("win.zoom-out", "<Ctrl>minus <Ctrl>KP_Subtract"), ("win.zoom-reset", "<Ctrl>0 <Ctrl>KP_0"),
-                          ("win.reload", "F5 <Ctrl>r"), ("win.toggle-effects", "F9"), ("app.undo", "<Ctrl>z"), ("app.music", "<Ctrl>m"),
+                          ("win.reload", "F5 <Ctrl>r"), ("win.toggle-effects", "F9"), ("app.music", "<Ctrl>m"),
                           ("app.preferences", "<Ctrl>comma"), ("app.shortcuts", "<Ctrl>question"), ("window.close", "<Ctrl>w"), ("app.quit", "<Ctrl>q")):
             self.set_accels_for_action(act, keys.split())
         self._apply_music()

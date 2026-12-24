@@ -173,6 +173,12 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         keys = Gtk.EventControllerKey()   # on the view: only while it has the focus, and before the search bar
         keys.connect("key-pressed", self._key)   # (which grabs typed text) and never inside dialogs
         self.view.add_controller(keys)
+        # no accelerators of the app: those win over the search field, where these keys are for the typed text
+        keys = Gtk.ShortcutController(propagation_phase=Gtk.PropagationPhase.CAPTURE)   # before a list takes Ctrl+A
+        for key, action in (("<Ctrl>a", "win.select-all"), ("<Ctrl>c", "win.copy"), ("<Ctrl>z", "app.undo")):
+            keys.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string(key),
+                                               Gtk.CallbackAction.new(self._unless_typing, action)))
+        self.add_controller(keys)
         self.connect("close-request", self._closed)   # not "destroy": the monitor holds the window, so that never comes
 
 
@@ -395,6 +401,10 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         else:
             return False
         return True
+
+    def _unless_typing(self, _widget, _args, action):
+        """Not in a text field, nor in text that can be selected (the About dialog)."""
+        return not isinstance(self.get_focus(), (Gtk.Text, Gtk.TextView, Gtk.Label)) and self.activate_action(action, None)
 
     def _size_to_page(self):
         """Window as big as the NFO, within 90 % of the screen; tiny or empty files get a minimum size, in which the

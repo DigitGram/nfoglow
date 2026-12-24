@@ -144,6 +144,20 @@ class Smoke(ui_app.App):
             if launched != ["https://www.example.org"]:
                 raise AssertionError(f"only the click on the link should open it: {launched}")
             w.load(DEMO)
+        def text_keys_stay_in_the_search_field():
+            w.page.sel = None
+            w.entry.grab_focus()
+            typing = w._unless_typing(w, None, "win.select-all") or w.page.sel
+            w.view.grab_focus()
+            if typing or not w._unless_typing(w, None, "win.select-all") or not w.page.sel:
+                raise AssertionError("Ctrl+A is for the search field while it has the focus, else for the NFO")
+            before = [c.get_propagation_phase() for c in w.observe_controllers()
+                      if isinstance(c, Gtk.ShortcutController) and c.get_n_items() == 3]
+            if before != [Gtk.PropagationPhase.CAPTURE]:
+                raise AssertionError("the lists of the sidebar would take Ctrl+A first")
+            if any(self.get_accels_for_action(a) for a in ("win.select-all", "win.copy", "app.undo")):
+                raise AssertionError("an accelerator of the app takes this key away from the text fields")
+            w.search.set_search_mode(False)
         def a_close_request_with_a_dialog_open_keeps_the_page():   # libadwaita 1.5 may ask the window first
             w._closed()
             if not w.page.rows or not w.path:
@@ -420,6 +434,10 @@ class Smoke(ui_app.App):
             arrows_go_through_the_archive,
             arrows_skip_a_file_that_cannot_be_read,
             only_a_click_on_a_link_opens_it,
+            lambda: (w.split.set_show_sidebar(False), w.search.set_search_mode(True)),   # it lies over the search field here
+            lambda: None,
+            text_keys_stay_in_the_search_field,
+            lambda: w.split.set_show_sidebar(True),
             export_spares_the_open_file,
             lambda: alerts[-1].emit("response", "again"),
             another_name_opens_the_save_dialog_again,
