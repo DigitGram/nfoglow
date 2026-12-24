@@ -132,6 +132,19 @@ class Smoke(ui_app.App):
             other[0]._opened(chosen, None)
             if other[0].page.rows or other[0].path:
                 raise AssertionError("a closed window opened a file")
+        def a_failed_update_check_shows_in_the_dialog():
+            dialog = Adw.PreferencesDialog()
+            page, group = Adw.PreferencesPage(), Adw.PreferencesGroup()
+            with mock.patch.object(ui_app.core, "update_check_offered", lambda: True):
+                group.add(self._updates()[0])
+            page.add(group)
+            dialog.add(page)
+            dialog.present(w)
+            with mock.patch.object(Adw.PreferencesDialog, "add_toast") as note:
+                self._update_checked(None, OSError())
+            dialog.force_close()
+            if not note.called:
+                raise AssertionError("the note about the failed check is not in the preferences")
         def a_new_language_keeps_the_nfo_of_the_archive():
             path = Path(tempfile.mkdtemp(), "a.srr")
             path.write_bytes(srr("a_1.nfo", "a_2.nfo"))
@@ -388,6 +401,7 @@ class Smoke(ui_app.App):
             every_effect_is_in_sidebar_and_preferences,
             moving_effects_get_the_clock,
             lambda: w.get_visible_dialog().close(),
+            a_failed_update_check_shows_in_the_dialog,
             lambda: self.preferences(),
             a_close_request_with_a_dialog_open_keeps_the_page,
             lambda: w.get_visible_dialog().close(),

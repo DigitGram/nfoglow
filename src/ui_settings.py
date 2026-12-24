@@ -303,7 +303,9 @@ class SettingsDialog:
     def _update_checked(self, found, error):
         if error:
             self._update_button.set_sensitive(True)
-            self.get_active_window().toast(_("Could not check for updates. Are you online?"))
+            dialog = self._update_row.get_ancestor(Adw.PreferencesDialog)   # a note in the window would be hidden behind it
+            if dialog:
+                dialog.add_toast(Adw.Toast(title=_("Could not check for updates. Are you online?")))
             return
         self.update_found = found
         self._show_update_state()
