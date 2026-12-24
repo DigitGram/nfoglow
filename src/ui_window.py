@@ -177,10 +177,16 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
 
 
     def _closed(self, *_a):
-        """A closed window stops watching its file; a reload still waiting for its 200 ms then does nothing."""
+        """A closed window stops watching its file; a reload still waiting for its 200 ms then does nothing.
+        Python never frees the window (its callbacks refer back to it), so its page and images go here."""
+        if self.get_visible_dialog():
+            return False   # only the dialog closes, the window stays
         if self._monitor:
             self._monitor.cancel()
-        self.path, self._siblings_of = None, None
+        self.path, self.data, self._siblings_of = None, None, None
+        self.page.set_text("")
+        self.view._stars.clear()
+        self.crt._still = self.rollbar._still = {}
         return False   # go on closing
 
     def toast(self, text, timeout=5):

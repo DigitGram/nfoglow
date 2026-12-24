@@ -118,6 +118,10 @@ class Smoke(ui_app.App):
             w.browse(1)   # gone: the window keeps what it shows
             shows("1.nfo", "1/1503")
             w.load(DEMO)
+        def a_close_request_with_a_dialog_open_keeps_the_page():   # libadwaita 1.5 may ask the window first
+            w._closed()
+            if not w.page.rows or not w.path:
+                raise AssertionError("closing the dialog should not empty the window behind it")
         def a_new_language_keeps_the_nfo_of_the_archive():
             path = Path(tempfile.mkdtemp(), "a.srr")
             path.write_bytes(srr("a_1.nfo", "a_2.nfo"))
@@ -228,6 +232,8 @@ class Smoke(ui_app.App):
         def closed_window_stops_watching():   # else it reloads its file on every change, though nobody sees it
             if not (other[0]._monitor.is_cancelled() and other[0].path is None):
                 raise AssertionError("a closed window still watches its file")
+            if other[0].page.rows or other[0].page._fx or other[0].data:   # over 100 MB with a big NFO
+                raise AssertionError("a closed window keeps its page in memory")
         def undid_style():   # Undo takes back a whole style click, and also a kept random look
             if self._style() != "neon":
                 raise AssertionError(f"Undo should be back at the Neon style, not {self._style()!r}")
@@ -365,6 +371,9 @@ class Smoke(ui_app.App):
             every_choice_has_its_gear,
             every_effect_is_in_sidebar_and_preferences,
             moving_effects_get_the_clock,
+            lambda: w.get_visible_dialog().close(),
+            lambda: self.preferences(),
+            a_close_request_with_a_dialog_open_keeps_the_page,
             lambda: w.get_visible_dialog().close(),
             lambda: (self.preferences(), self._confirm_reset(w.get_visible_dialog())),
             reset_question_is_wide,
