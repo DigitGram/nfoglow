@@ -223,7 +223,7 @@ class Smoke(ui_app.App):
                 if look_on_disk() != expected():
                     raise AssertionError(why)
             return check
-        saved, other, font = {}, [], []
+        saved, other, font, busy = {}, [], [], []
 
         def closed_window_stops_watching():   # else it reloads its file on every change, though nobody sees it
             if not (other[0]._monitor.is_cancelled() and other[0].path is None):
@@ -331,6 +331,14 @@ class Smoke(ui_app.App):
             lambda: self.activate_action("undo", None),   # the paste was one step on the Undo list, the font included
             lambda: None if {k: self.cfg[k] for k in ui_app.LOOK} != saved and self.cfg["font"] == font[0] else (
                 _ for _ in ()).throw(AssertionError("Undo did not take back the pasted look and font")),
+            # two changes are two steps on the Undo list, even if the main loop is never idle
+            lambda: (saved.clear(), saved.update({k: self.cfg[k] for k in ui_app.LOOK}), busy.append(GLib.timeout_add(0, lambda: True))),
+            lambda: self.change("sheen", not self.cfg["sheen"]),
+            lambda: self.change("sparkle", not self.cfg["sparkle"]),
+            lambda: self.activate_action("undo", None),
+            lambda: None if (self.cfg["sheen"], self.cfg["sparkle"]) == (not saved["sheen"], saved["sparkle"]) else (
+                _ for _ in ()).throw(AssertionError("one Undo took back two changes")),
+            lambda: (self.activate_action("undo", None), GLib.source_remove(busy.pop())),
             lambda: self.activate_action("music", None),
             lambda: self.activate_action("music", None),
             lambda: w.activate_action("win.view", GLib.Variant("s", "text")),

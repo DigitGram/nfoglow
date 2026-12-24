@@ -460,7 +460,8 @@ class App(SettingsDialog, Adw.Application):
         if getattr(self, "_grouping", False):
             return
         self._grouping = True
-        GLib.idle_add(lambda: setattr(self, "_grouping", False))
+        # high priority: with moving effects on a slow computer the main loop may never be idle
+        GLib.idle_add(lambda: setattr(self, "_grouping", False), priority=GLib.PRIORITY_HIGH)
         self.looks_before = [*self.looks_before[-49:], copy.deepcopy(look or {k: self.cfg[k] for k in LOOK})]
         self._show_look_state()
 
