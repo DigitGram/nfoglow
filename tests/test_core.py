@@ -680,6 +680,21 @@ def test_music_fades():
     assert not player.playing
 
 
+def test_music_gives_up_when_nothing_plays():
+    import music
+    player = music.Player()
+    started = []
+    player._next = lambda: started.append(1)
+    player.playing, player.queue = True, ["a.wav", "b.wav"]
+    for _ in range(3):
+        player._prerolled()
+        player._ended()   # an empty file: loaded, and over at once
+    assert len(started) == 2 and not player.playing
+    player.playing, player._errors, player._started = True, 2, 0.0   # one that played before it ended
+    player._ended()
+    assert player.playing and player._errors == 0
+
+
 def test_the_command_line_uses_the_encoding_setting():
     import json
     import os

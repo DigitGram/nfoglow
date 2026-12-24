@@ -7,6 +7,7 @@ import json
 import math
 import os
 import random
+import time
 from collections import deque
 from pathlib import Path
 
@@ -124,8 +125,8 @@ class Player:
             self.bin.set_property("audio-filter", meter)
         bus = self.bin.get_bus()
         bus.add_signal_watch()
-        bus.connect("message::eos", lambda *a: self._next())
-        bus.connect("message::error", self._error)
+        bus.connect("message::eos", self._ended)
+        bus.connect("message::error", self._ended)   # e.g. a format without a plugin
         bus.connect("message::element", self._level)
         bus.connect("message::async-done", self._prerolled)
         bus.connect("message::segment-done", self._segment_done)
@@ -133,6 +134,7 @@ class Player:
         self.on_track = None   # called with (path, number in the list, list length) when a different track starts
         self._current = None
         self.builtin, self._seek_pending, self._loops_left, self._level_value, self._errors = False, False, 0, 0.0, 0
+        self._started = None   # when the current track was loaded
         self.fade, self._in, self._off, self._ticking = False, 1.0, None, False
         self._levels = deque(maxlen=200)   # (running time when it is heard, loudness in dB, file time), see _level
         self._beat = Beat()
@@ -183,6 +185,7 @@ class Player:
             self.on_track(track, self.queue.index(track) + 1, len(self.queue))
         self._current = track
         self._levels.clear()   # a new track starts its clock anew
+        self._started = None
         self._loops_left = LOOPS - 1 if self.builtin else 0
         self._seek_pending = self.builtin
         self.bin.set_state(Gst.State.NULL)
@@ -196,7 +199,7 @@ class Player:
                       Gst.SeekType.SET, int(start * Gst.SECOND), Gst.SeekType.SET, int(LOOP_END * Gst.SECOND))
 
     def _prerolled(self, *_a):
-        self._errors = 0   # a track loaded: only failures in a row make the player give up
+        self._started = time.monotonic()
         if self._seek_pending:   # a built-in track is ready: intro plus loop as the first segment
             self._seek_pending = False
             self._seek(0, Gst.SeekFlags.FLUSH)
@@ -206,8 +209,10 @@ class Player:
         self._loops_left -= 1
         self._seek(INTRO, Gst.SeekFlags.NONE)   # no flush: the loop follows without a gap
 
-    def _error(self, _bus, _msg):
-        self._errors += 1   # e.g. a format without a plugin: skip it, but give up when nothing plays
+    def _ended(self, *_a):
+        """The next track; but give up after a row of them that failed or were over at once (empty files)."""
+        played = self._started is not None and time.monotonic() - self._started > .5
+        self._errors = 0 if played else self._errors + 1
         if self._errors < max(3, len(self.queue)):
             self._next()
         else:
