@@ -317,8 +317,16 @@ def test_email_links():
     assert page.link_at(0, 0) == "mailto:httpd@example.org"
     page.set_text("WWW.GROUP.COM or HTTP://GROUP.COM")   # old NFOs write them in capitals
     assert page.link_at(0, 0) == "WWW.GROUP.COM" and page.link_at(0, 20) == "HTTP://GROUP.COM"
+    page.set_text("║http://a.org║ (www.b.org/Foo_(bar)). (www.c.org)")
+    assert [url for _a, _b, url in page.links[0]] == ["http://a.org", "www.b.org/Foo_(bar)", "www.c.org"]
+    page.set_text("see www... or http://) soon")
+    assert not page.links
+    page.set_text("http://en.wikipedia.org/wiki/Wham_(U.K.) http://x.org/a_(b_(c)), (see www.a.org/x_(y).) http://x.org·")
+    assert [url for _a, _b, url in page.links[0]] == ["http://en.wikipedia.org/wiki/Wham_(U.K.)", "http://x.org/a_(b_(c))",
+                                                      "www.a.org/x_(y)", "http://x.org"]
     import time
     start = time.time()
+    page.set_text("www." + ")" * 200_000)
     page.set_text("a" * 200_000)   # one long line: the search for addresses once took the square of its length
     assert time.time() - start < 5
 

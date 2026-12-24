@@ -52,7 +52,8 @@ def _add_dos_font():
 DOS_FONT_READY = _add_dos_font()
 
 # web and e-mail; the lookbehind starts an address only at the start of a word, else a long line takes minutes
-LINK_RE = re.compile(r"(?:https?://|www\.)[^\s<>\"']+|(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+", re.I)   # old NFOs shout: WWW.GROUP.COM
+# and no address holds the frame or the blocks drawn right beside it
+LINK_RE = re.compile(r"(?:https?://|www\.)(?=[\w\[])[^\s<>\"'\u2500-\u25ff\u2219\xb7]+|(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+", re.I)   # old NFOs shout: WWW.GROUP.COM
 WOBBLE = {"low": .15, "mid": .3, "high": .45}   # how far the logo sways, in character heights (more is no logo)
 SMOOTH = {"low": (3, 0), "mid": (3, 3), "high": (3, 10)}   # (Scale2x steps, blur passes): how smooth the edges get
 MAX_IMAGE = 32767              # cairo cannot make an image wider or higher than this
@@ -149,7 +150,7 @@ class Page:
             self.rows.append((tl if tl.strip() else None, gl if gl.strip() else None, blocks))
             logo.append(any(ord(line[b[0]]) != SQUARE for b in blocks))   # ■ alone is a bullet, not a logo
             for m in LINK_RE.finditer(line):
-                url = m.group().rstrip(".,;:!?)]}")
+                url = _address(m.group())
                 target = url if url.lower().startswith(("http://", "https://", "www.")) else "mailto:" + url
                 self.links.setdefault(r, []).append((m.start(), m.start() + len(url), target))
         self.cols = max((len(line) for line in lines), default=0)
@@ -784,6 +785,18 @@ class Page:
         s = cairo.ImageSurface(cairo.FORMAT_RGB24, max(self.width, 1), max(self.height, 1))
         self.paint(cairo.Context(s))
         return s
+
+
+def _address(found):
+    """A web or e-mail address without the punctuation after it; a ")" that closes a "(" of the address stays."""
+    end, over = len(found), found.count(")") - found.count("(")
+    while end and found[end - 1] in ".,;:!?)]}":
+        if found[end - 1] == ")":
+            if over <= 0:
+                break
+            over -= 1
+        end -= 1
+    return found[:end]
 
 
 def _scale2x(g):
