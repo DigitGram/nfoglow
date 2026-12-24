@@ -138,7 +138,12 @@ class Smoke(ui_app.App):
             for window in [x for x in self.get_windows() if isinstance(x, ui_app.Window)]:
                 window.load(str(path))
                 window.browse(1)
+                self.preferences(parent=window)
+                self.shortcuts()   # a second dialog on top
+            old = self.get_windows()
             self._rebuild()
+            if set(old) & set(self.get_windows()):
+                raise AssertionError("a new language should close every old window, whatever dialogs are open")
             if {x.data for x in self.get_windows() if isinstance(x, ui_app.Window) and x.path} != {b"a_2.nfo"}:
                 raise AssertionError("a new language should not go back to the first NFO")
         def remembered_sidebar():   # neither the start nor folding it in a narrow window may forget it

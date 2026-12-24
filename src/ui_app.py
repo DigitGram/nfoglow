@@ -322,8 +322,7 @@ class App(SettingsDialog, Adw.Application):
                 if old.path:
                     new.load(old.path, remember=False, member=old.shown_member())
                 new.present()
-                dialog = old.get_visible_dialog()
-                if dialog:   # with a dialog open, close() only closes the dialog and the old window stays
+                for dialog in reversed(list(old.get_dialogs())):   # with one open, close() closes only that
                     if isinstance(dialog, Adw.PreferencesDialog):
                         prefs_on = new
                     dialog.force_close()
