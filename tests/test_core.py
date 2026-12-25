@@ -618,6 +618,10 @@ def test_a_broken_settings_file_falls_back_to_default_colours():
         core.save_settings(core.load_settings())   # the second one does not replace the first
         assert (Path(f"{path}.bad1").read_text(), Path(f"{path}.bad2").read_text()) == (typo, "[]")
         assert json.loads(path.read_text())["theme"] == core.DEFAULTS["theme"]
+        path.unlink()
+        path.mkdir()   # there, but it cannot be opened (like a file without read permission, which root could read)
+        core.load_settings()
+        assert Path(f"{path}.bad3").is_dir() and not path.exists()
         path.write_text(json.dumps({"ramp_colors": ["#000000", "#111111", "#222222"]}))
         assert core.load_settings()["ramp_colors"][0] == "#000000"   # a good file is left alone
         import ui_common

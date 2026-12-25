@@ -77,9 +77,9 @@ def load_settings(choices=None, set_aside=True):
                 and len(cfg["ramp_colors"]) == 3):
             cfg["custom"], cfg["ramp_colors"] = DEFAULTS["custom"], DEFAULTS["ramp_colors"]
         return cfg
-    except OSError:
+    except FileNotFoundError:
         return dict(DEFAULTS)
-    except (ValueError, AttributeError):   # a typo in a hand-edited file
+    except (OSError, ValueError, AttributeError):   # no permission to read it, or a typo in a hand-edited file
         if set_aside:
             bad = next(p for p in (f"{CONFIG}.bad{n}" for n in itertools.count(1)) if not os.path.exists(p))
             with contextlib.suppress(OSError):
