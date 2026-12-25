@@ -100,7 +100,8 @@ class App(SettingsDialog, Adw.Application):
         for act, keys in (("win.open", "<Ctrl>o"), ("win.save-png", "<Ctrl>s"), ("win.search", "<Ctrl>f"), ("win.text-only", "<Ctrl>t"),
                           ("win.zoom-in", "<Ctrl>plus <Ctrl>equal <Ctrl>KP_Add"),
                           ("win.zoom-out", "<Ctrl>minus <Ctrl>KP_Subtract"), ("win.zoom-reset", "<Ctrl>0 <Ctrl>KP_0"),
-                          ("win.reload", "F5 <Ctrl>r"), ("win.toggle-effects", "F9"), ("app.music", "<Ctrl>m"),
+                          ("win.reload", "F5 <Ctrl>r"), ("win.toggle-effects", "F9"),
+                          ("win.fullscreen", "F11"), ("app.music", "<Ctrl>m"),
                           ("app.preferences", "<Ctrl>comma"), ("app.shortcuts", "<Ctrl>question"), ("window.close", "<Ctrl>w"), ("app.quit", "<Ctrl>q")):
             self.set_accels_for_action(act, keys.split())
         self._apply_music()
@@ -323,6 +324,8 @@ class App(SettingsDialog, Adw.Application):
                 new = Window(self)
                 if old.path:
                     new.load(old.path, remember=False, member=old.shown_member())
+                if old.is_fullscreen():
+                    new.fullscreen()
                 new.present()
                 for dialog in reversed(list(old.get_dialogs())):   # with one open, close() closes only that
                     if isinstance(dialog, Adw.PreferencesDialog):

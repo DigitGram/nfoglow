@@ -352,6 +352,10 @@ msgid "Effects sidebar"
 msgstr ""
 
 #: src/ui_common.py
+msgid "Full screen"
+msgstr ""
+
+#: src/ui_common.py
 msgid "Undo the last change to the look"
 msgstr ""
 
@@ -840,10 +844,6 @@ msgid "Check now"
 msgstr ""
 
 #: src/ui_settings.py
-msgid "Could not check for updates. Are you online?"
-msgstr ""
-
-#: src/ui_settings.py
 msgid "NfoGlow is up to date."
 msgstr ""
 
@@ -865,6 +865,10 @@ msgstr ""
 
 #: src/ui_settings.py
 msgid "Are you really sure?"
+msgstr ""
+
+#: src/ui_settings.py
+msgid "Could not check for updates. Are you online?"
 msgstr ""
 
 #: src/ui_settings.py
@@ -1061,6 +1065,10 @@ msgstr ""
 
 #: src/ui_window.py
 msgid "The clipboard holds no NfoGlow look code"
+msgstr ""
+
+#: src/ui_window.py
+msgid "F11 or Esc leaves full screen"
 msgstr ""
 
 #: src/ui_window.py

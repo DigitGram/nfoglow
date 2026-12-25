@@ -383,6 +383,35 @@ class Smoke(ui_app.App):
         def ended():
             if w.loading is not None or w.view.opening is not None or w.page.reveal is not None:
                 raise AssertionError("an effect on opening did not end")
+        def full_screen_shows_only_the_nfo():   # without a window manager the window never gets there: say it did
+            sidebar = self.cfg["sidebar"]
+            w.split.set_show_sidebar(True)
+            kept = self.cfg["sidebar"]
+            with mock.patch.object(ui_app.Window, "is_fullscreen", lambda _w: True):
+                w._fullscreen_changed()
+                if w.toolbar.get_reveal_top_bars() or w.split.get_show_sidebar() or self.cfg["sidebar"] != kept:
+                    raise AssertionError("full screen should hide the bars, and not save that for the sidebar")
+                w._hide_pointer()
+                w.view._pointer_moved(None, 300, 300)
+                w._pointer_moved(None, 300, 300)
+                if w.view.get_cursor().get_name() == "none" or w.toolbar.get_reveal_top_bars():
+                    raise AssertionError("a moved pointer should show, without the header bar")
+                w._hide_pointer()
+                w.view._pointer_moved(None, 300, 300)
+                if w.view.get_cursor().get_name() != "none":
+                    raise AssertionError("a resting pointer should stay hidden")
+                for y, bar in ((0, True), (20, True), (300, False)):
+                    w._pointer_moved(None, 300, y)
+                    if w.toolbar.get_reveal_top_bars() != bar:
+                        raise AssertionError(f"pointer at {y}: header bar shown should be {bar}")
+                with mock.patch.object(w, "unfullscreen") as leave:
+                    w._escape(None, Gdk.KEY_Escape)
+                if not leave.called:
+                    raise AssertionError("Esc should leave full screen")
+            w._fullscreen_changed()
+            if not w.toolbar.get_reveal_top_bars() or (not w.split.get_collapsed() and w.split.get_show_sidebar() != kept):
+                raise AssertionError("the bars should come back after full screen")
+            w.split.set_show_sidebar(sidebar)
         steps = [
             remembered_sidebar,
             lambda: w.load(DEMO),
@@ -482,6 +511,7 @@ class Smoke(ui_app.App):
             a_random_look_is_saved_only_when_kept,
             lambda: w.split.set_show_sidebar(True),
             touchpad_zooms_step_by_step,
+            full_screen_shows_only_the_nfo,
             export_spares_the_open_file,
             lambda: alerts[-1].emit("response", "again"),
             another_name_opens_the_save_dialog_again,

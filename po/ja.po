@@ -851,6 +851,14 @@ msgstr "滑らかさ"
 msgid "Slight"
 msgstr "弱"
 
+#: src/ui_common.py
+msgid "Full screen"
+msgstr "全画面表示"
+
+#: src/ui_window.py
+msgid "F11 or Esc leaves full screen"
+msgstr "F11 または Esc で全画面表示を終了"
+
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py:86
 msgid "translator-credits"

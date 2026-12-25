@@ -35,6 +35,7 @@ class View(Gtk.Widget, Gtk.Scrollable):
         self._scroll, self._overshoot = None, (0, 0, 0, 0)
         self.glitch = None   # seconds into the glitch on open, or None
         self.opening = None  # (effect, seconds) while the CRT power-on, dither fade-in, neon flicker-on or code rain runs
+        self._pointer = None   # where the mouse pointer was last
         self._stars = {}     # the starfield images for the current window size
         drag = Gtk.GestureDrag()
         drag.connect("drag-begin", self._begin)
@@ -42,10 +43,14 @@ class View(Gtk.Widget, Gtk.Scrollable):
         drag.connect("drag-end", self._end)
         self.add_controller(drag)
         motion = Gtk.EventControllerMotion()
-        motion.connect("motion", lambda _c, x, y: self.set_cursor_from_name(
-            "pointer" if self._link_under(x, y) else "text"))
+        motion.connect("motion", self._pointer_moved)
         self.add_controller(motion)
         self.refresh()
+
+    def _pointer_moved(self, _c, x, y):
+        if (x, y) != self._pointer:   # GTK can report a resting pointer again: it stays hidden in full screen
+            self._pointer = x, y
+            self.set_cursor_from_name("pointer" if self._link_under(x, y) else "text")
 
     def _adjustment_set(self, *_a):
         for adj in (self.hadjustment, self.vadjustment):

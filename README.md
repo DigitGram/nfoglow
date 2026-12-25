@@ -61,6 +61,7 @@ NfoGlow paints them as exact pixels, optionally with a soft glow, and keeps the 
 - **Music.** Nine built-in chiptunes by Stennish, or your own folder of MOD, XM, S3M, IT, OGG, MP3, FLAC and WAV (e.g. from [The Mod Archive](https://modarchive.org)). Off by default.
 - **Reads old NFOs right.** CP437 out of the box, broken UTF-8 repaired, CP850 and Latin-1 on request. ANSI art in 16, 256 and true colour, SAUCE included.
 - **Handy.** Open straight from a ZIP or ReScene `.srr`, browse a release folder or the NFOs in an archive with ← and →, reload on file change, search (Ctrl+F), clickable links, zoom, text-only view (Ctrl+T) and copying without the art.
+- **Full screen (F11).** Nothing but the NFO; the header bar comes back at the top edge.
 - **Themes.** Light, Dark, Black & White, Amber, Terminal, Paper, C64 and Custom, with any monospace font.
 - **Share your look.** Copy look puts one line of text on the clipboard, Paste look applies it. No paths or file lists are shared.
 - **Save as PNG or PDF** (Ctrl+S), also from the shell: `nfoglow --png out.png file.nfo`.
@@ -204,6 +205,7 @@ that also clears the list.
 | Ctrl+F, Enter, Shift+Enter | Search, next, previous match |
 | Ctrl+T | Art or text only |
 | F9 | Effects sidebar |
+| F11 | Full screen |
 | Ctrl+Z | Undo the last change to the look |
 | Ctrl+M | Music on or off |
 | Ctrl+C, Ctrl+A | Copy (the selection, or everything), select all |

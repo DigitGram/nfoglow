@@ -37,6 +37,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         self._tick, self._last_frame, self._fx_time = None, 0, 0.0   # the frame clock; seconds into the effect on opening
         self.loading, self.boot_kind = None, "loader"   # seconds into the tape loader or the DOS boot on opening, or None
         self.name, self._monitor, self._reread_pending = "", None, False
+        self._pointer, self._pointer_timer = None, None   # full screen hides a resting mouse pointer
         self.members, self.member = [], 0   # the names of the NFOs in the open archive, and which one is shown
         self.page = Page(self.cfg, self.cfg["zoom"] / 100)
         self.view = View(self.page)
@@ -117,12 +118,12 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         # remember only what the user did: a narrow window folds the sidebar away by itself (also while the window
         # is first laid out), and when it is wide again the sidebar comes back if it was open
         self.split.connect("notify::show-sidebar",
-                           lambda sp, _p: sp.get_collapsed() or app.change("sidebar", sp.get_show_sidebar()))
+                           lambda sp, _p: sp.get_collapsed() or self.is_fullscreen() or app.change("sidebar", sp.get_show_sidebar()))
         if self.cfg["maximized"]:   # the window opens as the last one was left
             self.maximize()
-        self.connect("notify::maximized", lambda w, _p: app.change("maximized", w.is_maximized()))
+        self.connect("notify::maximized", lambda w, _p: w.is_fullscreen() or app.change("maximized", w.is_maximized()))
         self.split.connect("notify::collapsed",
-                           lambda sp, _p: sp.get_collapsed() or sp.set_show_sidebar(self.cfg["sidebar"]))
+                           lambda sp, _p: sp.get_collapsed() or self.is_fullscreen() or sp.set_show_sidebar(self.cfg["sidebar"]))
         effects = Gtk.ToggleButton(icon_name="preferences-color-symbolic", tooltip_text=_("Effects (F9)"))
         self.split.bind_property("show-sidebar", effects, "active",   # from the split view: it holds the saved state
                                  GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE)
@@ -131,9 +132,9 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         find.bind_property("active", self.search, "search-mode-enabled",
                            GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE)
         self.bar.pack_end(find)
-        view = Adw.ToolbarView(content=self.split)
-        view.add_top_bar(self.bar)
-        self.set_content(view)
+        self.toolbar = Adw.ToolbarView(content=self.split)
+        self.toolbar.add_top_bar(self.bar)
+        self.set_content(self.toolbar)
         narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 720sp"))
         narrow.add_setter(self.split, "collapsed", True)   # small windows: the sidebar lies over the NFO instead
         narrow.add_setter(self.members_button, "always-show-arrow", False)   # else the header is wider than the window
@@ -151,7 +152,8 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
             a = Gio.SimpleAction.new(name, None)
             a.connect("activate", cb)
             self.add_action(a)
-        for name, cb in (("text-only", self._toggle_text_only), ("fit-width", self._toggle_fit)):
+        for name, cb in (("text-only", self._toggle_text_only), ("fit-width", self._toggle_fit),
+                         ("fullscreen", lambda *a: self.unfullscreen() if self.is_fullscreen() else self.fullscreen())):
             a = Gio.SimpleAction.new_stateful(name, None, GLib.Variant("b", False))   # a check mark in the menu
             a.connect("activate", cb)
             self.add_action(a)
@@ -181,6 +183,13 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
             keys.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string(key),
                                                Gtk.CallbackAction.new(self._unless_typing, action)))
         self.add_controller(keys)
+        keys = Gtk.EventControllerKey()   # last in line: a dialog, a menu or the search field takes its Esc first
+        keys.connect("key-pressed", self._escape)
+        self.add_controller(keys)
+        motion = Gtk.EventControllerMotion()
+        motion.connect("motion", self._pointer_moved)
+        self.add_controller(motion)
+        self.connect("notify::fullscreened", self._fullscreen_changed)
         self.connect("close-request", self._closed)   # not "destroy": the monitor holds the window, so that never comes
 
 
@@ -208,6 +217,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         item.set_attribute_value("custom", GLib.Variant("s", "zoom"))
         zoom_section.append_item(item)
         view.append(_("Fit width"), "win.fit-width")
+        view.append(_("Full screen"), "win.fullscreen")
         view.append(_("Reload"), "win.reload")
         if music.available():   # a check mark, like the switch in the sidebar
             view.append(_("Music"), "app.music")
@@ -402,6 +412,12 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
             adj.set_value(0 if keyval == Gdk.KEY_Home else adj.get_upper())
         else:
             return False
+        return True
+
+    def _escape(self, _c, keyval, *_a):
+        if keyval != Gdk.KEY_Escape or not self.is_fullscreen():
+            return False
+        self.unfullscreen()
         return True
 
     def _unless_typing(self, _widget, _args, action):
@@ -806,6 +822,46 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         for _i in range(abs(steps)):
             self.zoom_step(-1 if steps > 0 else 1)
         return True
+
+    # ------------------------------------------------------------ full screen
+
+    def _fullscreen_changed(self, *_a):
+        """Only the NFO: the header bar and the sidebar go, and come back as they were."""
+        on = self.is_fullscreen()
+        self.lookup_action("fullscreen").set_state(GLib.Variant("b", on))
+        self.toolbar.set_extend_content_to_top_edge(on)   # the header bar then slides over the NFO, not above it
+        self.toolbar.set_top_bar_style(Adw.ToolbarStyle.RAISED if on else Adw.ToolbarStyle.FLAT)
+        self.toolbar.set_reveal_top_bars(not on)
+        if on:
+            self.split.set_show_sidebar(False)
+            self.toast(_("F11 or Esc leaves full screen"), 3)
+        elif not self.split.get_show_sidebar():   # opened in full screen, it stays: its Keep button may be needed
+            self.split.set_show_sidebar(self.cfg["sidebar"])
+        self._show_pointer()
+
+    def _pointer_moved(self, _c, x, y):
+        if (x, y) == self._pointer:   # GTK can report a resting pointer again
+            return
+        self._pointer = x, y
+        self._show_pointer()
+        if self.is_fullscreen():   # the header bar comes when the pointer touches the top edge, until it leaves the bar
+            shown = self.toolbar.get_reveal_top_bars()
+            self.toolbar.set_reveal_top_bars(y < (self.bar.get_height() if shown else 2))
+
+    def _show_pointer(self):
+        """The mouse pointer, in full screen only until it has rested for two seconds."""
+        if self._pointer_timer:
+            GLib.source_remove(self._pointer_timer)
+        self._pointer_timer = GLib.timeout_add_seconds(2, self._hide_pointer) if self.is_fullscreen() else None
+        self.screen.set_cursor(None)
+        if self.view.get_cursor() and self.view.get_cursor().get_name() == "none":
+            self.view.set_cursor_from_name("text")
+
+    def _hide_pointer(self):
+        self._pointer_timer = None
+        for widget in (self.screen, self.view):   # the C64 border too
+            widget.set_cursor_from_name("none")
+        return False
 
     # ------------------------------------------------------------ search
 
