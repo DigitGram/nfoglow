@@ -16,6 +16,8 @@ faulthandler.dump_traceback_later(90, exit=True)   # a hang (e.g. no window came
 from pathlib import Path
 from unittest import mock
 
+_tmp = tempfile.TemporaryDirectory()   # everything the tests write goes in here and is removed at the end
+tempfile.tempdir = _tmp.name
 os.environ["XDG_CONFIG_HOME"] = tempfile.mkdtemp()   # never touch the real settings
 os.environ["ADW_DEBUG_COLOR_SCHEME"] = "prefer-dark"   # a desktop in dark mode: a reset picks the Dark theme
 # start like a returning user: effects sidebar open (it reports its state while the window is built)

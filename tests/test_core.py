@@ -17,6 +17,8 @@ import overlays  # noqa: E402
 import page as pages  # noqa: E402
 import i18n  # noqa: E402
 
+_tmp = tempfile.TemporaryDirectory()   # everything the tests write goes in here and is removed at the end
+tempfile.tempdir = _tmp.name
 CFG = {"theme": "light", "soft": True, "copy_text_only": True}
 
 
