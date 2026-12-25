@@ -269,8 +269,8 @@ class App(SettingsDialog, Adw.Application):
         if self.saved_look is None and key in LOOK and not rolled and self._sidebar_open():
             self.saved_look = {k: self.cfg[k] for k in LOOK}   # a change at the sidebar is a trial until it is kept
         self.cfg[key] = value
-        if self.saved_look is not None and key in LOOK and not (rolled or self._undoing or self._sidebar_open()):
-            next(w for w in self.get_windows() if isinstance(w, Window)).split.set_show_sidebar(True)   # where Keep is
+        if key in LOOK and not (rolled or self._undoing):
+            self._show_trial()
         self._save()
         if key in LOOK:
             self._show_look_state()
@@ -481,6 +481,12 @@ class App(SettingsDialog, Adw.Application):
         finally:
             self._undoing = False
         self._show_look_state()
+        self._show_trial()
+
+    def _show_trial(self):
+        """Open the sidebar for a look on trial: Keep and Back are there, and without them it would be lost unnoticed."""
+        if self.saved_look is not None and not self._sidebar_open():
+            next(w for w in self.get_windows() if isinstance(w, Window)).split.set_show_sidebar(True)
 
     def _show_look_state(self):
         """Keep and Back (the card in the sidebar) only while the look differs from the one in the settings."""

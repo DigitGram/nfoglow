@@ -182,7 +182,10 @@ class Smoke(ui_app.App):
             w.split.set_show_sidebar(False)
             self.undo()
             disk_is(kept, "Undo should not save a random look that nobody kept")
+            if not w.split.get_show_sidebar():
+                raise AssertionError("Undo back to a look on trial should open the sidebar with the Keep card")
             self.undo_look()
+            w.split.set_show_sidebar(False)
             self.looks_before = [*undo_list, (shown, False)]
             self.undo()
             disk_is(before, "Undo with the sidebar shut should be saved")
