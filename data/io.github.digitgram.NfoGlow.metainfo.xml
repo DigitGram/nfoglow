@@ -95,6 +95,18 @@
     <color type="primary" scheme_preference="dark">#1d2340</color>
   </branding>
   <releases>
+    <release version="1.3.1" date="2026-12-25">
+      <description>
+        <p>This release fixes a few bugs:</p>
+        <ul>
+          <li>Search highlights and selections line up with Chinese, Japanese, Hebrew and Arabic text.</li>
+          <li>Music keeps playing when most of the files in your music folder are damaged.</li>
+          <li>Undo opens the sidebar when it brings back a look you have not kept, so you can still keep it.</li>
+          <li>A settings file that cannot be read is kept as a backup instead of being overwritten, and after a damaged one NfoGlow follows the dark mode of your desktop again.</li>
+          <li>Damaged SRR files can no longer fill up the memory.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.3" date="2026-12-24">
       <description>
         <p>If a ZIP or SRR file holds several NFOs, you can now step through them with the arrow keys or pick one from the new menu next to the title. Exporting no longer overwrites the open file or any other NFO, ZIP or SRR file. ANSI files that clear the screen or a line are now displayed correctly.</p>
