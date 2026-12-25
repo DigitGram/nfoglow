@@ -138,8 +138,7 @@ class View(Gtk.Widget, Gtk.Scrollable):
         if not n:
             return 0, 0
         r = min(max(int((y - p.pady) // p.ch), 0), n - 1)
-        c = min(max(int((x - self.offset() - p.padx) // p.cw), 0), max(len(p.lines[r]) - 1, 0))
-        return r, c
+        return r, p.char_at(r, x - self.offset() - p.padx)
 
     def _begin(self, _g, x, y):
         if hasattr(self.get_root(), "skip_opening"):   # a click ends an effect on opening

@@ -147,12 +147,23 @@ def test_wide_characters_fit_on_the_page():
         s = page.render()
         assert all(_pixel(s, page.width - x, y) == (255, 255, 255) for x in range(1, 9) for y in range(page.height)), font
         # a link is found where it is drawn, whatever the width of the characters before it
-        for before in ("漢字漢字漢字", "e\u0301" * 4, "שלום עולם"):   # wide, combining, from right to left
+        for before in ("•", "漢字漢字漢字", "e\u0301" * 4, "שלום עולם"):   # wide, combining, from right to left
             page.set_text(before + " www.example.org end")
             s, x0, blue = page.render(), round(page.padx), tuple(round(v * 255) for v in core.THEMES["light"][3])
             drawn = [x for x in range(page.width) if any(_pixel(s, x, y) == blue for y in range(page.height))]   # its letters
             found = [x for x in range(page.width) if page.link_under(0, x + .5 - x0)]
             assert drawn and abs(found[0] - drawn[0]) < page.cw > abs(found[-1] - drawn[-1]), (font, before, drawn, found)
+            assert found == list(range(found[0], found[-1] + 1)), (font, before, found)   # on every pixel of it
+            assert all(page.link_under(0, page.char_x(0, c)[0]) for c in range(len(before) + 1, len(before) + 16)), (font, before)
+            # so are the mark of a search match and the character under the pointer
+            page.find("www.example.org")
+            (r, a, b), = page.matches
+            (x, _y, w, _h), = page.run_rects(x0, 0, r, a, b, False)
+            assert abs(x - drawn[0]) < page.cw > abs(x + w - 1 - drawn[-1]), (font, before, drawn, x, w)
+            assert (page.char_at(0, x + 1 - x0), page.char_at(0, x + w - 1 - x0)) == (a, b - 1), (font, before)
+        page.set_text("漢字 x")
+        assert [page.char_at(0, page.char_x(0, c)[0]) for c in range(4)] == [0, 1, 2, 3]
+        assert (page.char_at(0, -50), page.char_at(0, 9999)) == (0, 3)   # beside the text: the nearest one
         assert page.link_under(0, -5) is None and page.link_under(1, 50) is None and page.link_under(-1, 50) is None
     page.set_text("░▒▓█ ═║ é")   # the rest of what NFOs hold stays one column wide
     assert page.cols == 9
@@ -547,6 +558,35 @@ def test_warp_stars_fly():
         page.stars(cairo.Context(s), 300, 200)
         shots.append(bytes(s.get_data()))
     assert shots[0] != shots[1] and any(shots[0])
+
+
+def test_marks_and_copies_follow_the_drawn_text():
+    page = pages.Page({**CFG, "font": core.FONT, "copy_text_only": False})
+    for line, query, column in (("abc שלום def", "שלום", 4), ("שלום עולם", "עולם", 0), ("abc سلام def", "سلام", 4),
+                                ("cafe\u0301 x", "e", 3), ("漢字漢字 ██ x", "██", 5), ("Größe ║ Käse", "Käse", 8)):
+        page.set_text(line)
+        page.find(query)
+        (r, a, b), = page.matches
+        (x, y, w, h), = page.run_rects(page.padx, page.pady, r, a, b, False)
+        assert abs(x - page.padx - column * page.cw) < 1, (line, x)
+        s = page.render()   # the mark covers the word: ink from its first to its last cell
+        ink = [i for i in range(round(x), round(x + w)) if any(_pixel(s, i, j) != (255, 255, 255) for j in range(round(y), round(y + h)))]
+        assert ink and ink[0] - x < page.cw > x + w - ink[-1], (line, x, w, ink)
+    # what is marked up to the last letter is copied with everything that belongs to that letter
+    for line in ("Größe cafe\u0301", "नमस्ते", "ภาษาไทยที่นี่", "👨\u200d👩\u200d👧", "🇩🇪", "❤\ufe0f", "אב", "abc שלום", "שלום abc", "x█\u0301"):
+        page.set_text(line)
+        page.sel = ((0, page.char_at(0, -9)), (0, page.char_at(0, 9999)))
+        assert page.selected_text() == line, line
+        (r, a, b), = page.selection_rows(0, 1)
+        assert sum(w for _x, _y, w, _h in page.run_rects(0, 0, r, a, b, False)) > page.cw / 2, line
+    page.set_text("e\u0301" * 4 + "██ abcdef")   # the text after the art runs back under it: still marked only once
+    rects = list(page.run_rects(0, 0, 0, 0, len(page.lines[0]), False))
+    assert all(x + w < after for (x, _y, w, _h), (after, *_rest) in zip(rects, rects[1:])), rects
+    page.sel = ((9, 0), (0, 2))   # the file got shorter during a drag
+    assert [r for r, _a, _b in page.selection_rows(0, 1)] == [0]
+    page.set_text("")
+    page.sel = ((0, 0), (0, 0))   # dragging over an empty page
+    assert page.selected_text() == "" and not list(page.selection_rows(0, 1))
 
 
 def test_pulse_can_breathe_while_music_plays():

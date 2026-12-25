@@ -824,7 +824,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
             self.count.set_label(f"{p.current + 1} / {len(p.matches)}")
             r, a, _b = p.matches[p.current]
             for adj, pos in ((self.scroller.get_vadjustment(), p.pady + r * p.ch),
-                             (self.scroller.get_hadjustment(), self.view.offset() + p.padx + a * p.cw)):
+                             (self.scroller.get_hadjustment(), self.view.offset() + p.padx + p.char_x(r, a)[0])):
                 if not adj.get_value() <= pos <= adj.get_value() + adj.get_page_size() - p.ch:
                     adj.set_value(pos - adj.get_page_size() / 3)
         else:

@@ -804,8 +804,8 @@ def _under(p, snap, x0, y0, lo, hi):
                 c = e
     for i, (r, a, b) in enumerate(p.matches):
         if lo <= r < hi:
-            snap.append_color(rgba((1, .75, 0), .9 if i == p.current else .4), rect(x0 + a * cw, y0 + r * ch,
-                                                                                     (b - a) * cw, ch))
+            for x, y, rw, rh in p.run_rects(x0, y0, r, a, b, False):
+                snap.append_color(rgba((1, .75, 0), .9 if i == p.current else .4), rect(x, y, rw, rh))
     color = rgba(VGA[7] if p.colors else art, .3)
     for r, a, end in p.selection_rows(lo, hi):
         for x, y, rw, rh in p.run_rects(x0, y0, r, a, end, p.cfg.get("copy_text_only")):

@@ -190,20 +190,67 @@ class Page:
 
     def link_under(self, r, x):
         """The address drawn x points to the right of the first column in row r."""
-        text = self.rows[r][0] if r in self.links else None
-        if not text:
+        if r not in self.links:
             return None
+        c = self.char_at(r, x)
+        left, right = self.char_x(r, c)
+        return self.link_at(r, c) if left <= x < right else None
+
+    def _cells(self, r):
+        """(left, right) of each character of row r as it is drawn, in points from the first column, or None where each
+        is one cell wide. A letter and its accents share one tuple; art is always drawn by columns."""
+        text = self.rows[r][0] or ""
         if text.isascii():
-            return self.link_at(r, int(x // self.cw))
-        cr = cairo.Context(cairo.ImageSurface(cairo.FORMAT_ARGB32, 1, 1))   # only the layout knows how wide the others are
-        cr.set_font_options(FO)
-        inside, i, _trailing = self._layout(cr, text, r, VGA[0], False).xy_to_index(int(x * Pango.SCALE), 0)
-        return self.link_at(r, len(text.encode()[:i].decode())) if inside else None
+            return None
+        cache = self._fx.setdefault("cells", {})
+        if r not in cache:
+            cr = cairo.Context(cairo.ImageSurface(cairo.FORMAT_ARGB32, 1, 1))   # only the layout knows how wide they are
+            cr.set_font_options(FO)
+            lay = self._layout(cr, text, r, VGA[0], False)
+            if max(text) < "\u0300" and abs(lay.get_extents()[1].width / Pango.SCALE - len(text) * self.cw) < 1:
+                return cache.setdefault(r)   # Latin letters like ä or é from a font that has them all
+            it, drawn, more = lay.get_iter(), {}, True
+            while more:
+                box = it.get_cluster_extents()[1]
+                if box.width:   # else an accent on the character before it
+                    drawn[it.get_index()] = box.x / Pango.SCALE, (box.x + box.width) / Pango.SCALE
+                more = it.next_cluster()
+            cells, i, cell = [], 0, (0, 0)
+            for c, ch in enumerate(self.lines[r]):
+                cell = drawn.get(i, cell)
+                cells.append((c * self.cw, (c + 1) * self.cw) if is_art(ch) else cell)
+                i += len(text[c].encode())
+            cache[r] = cells
+        return cache[r]
+
+    def char_x(self, r, c):
+        """(left, right) of character c of row r, in points from the first column."""
+        cells = self._cells(r)
+        return cells[c] if cells and c < len(cells) else (c * self.cw, (c + 1) * self.cw)
+
+    def char_at(self, r, x):
+        """The character of row r nearest to x points to the right of the first column."""
+        cells = self._cells(r)
+        if cells:
+            if x < min(cells)[0]:   # beside the row: its start or its end, whichever way the text runs
+                return 0
+            if x >= max(right for _left, right in cells):
+                return len(cells) - 1
+            return min(range(len(cells)), key=lambda c: (max(cells[c][0] - x, x - cells[c][1]), x >= cells[c][1]))
+        return min(max(int(x // self.cw), 0), max(len(self.lines[r]) - 1, 0))
+
+    def _marked(self):
+        """The first and the last marked (row, character), the last one with all its accents."""
+        start, (r, c) = sorted(self.sel)
+        cells = r < len(self.rows) and self._cells(r) or ()   # the file may get shorter during a drag
+        while c + 1 < len(cells) and cells[c + 1] is cells[c]:
+            c += 1
+        return start, (r, c)
 
     def selected_text(self):
-        if not self.sel:
+        if not self.sel or not self.lines:
             return ""
-        (r0, c0), (r1, c1) = sorted(self.sel)
+        (r0, c0), (r1, c1) = self._marked()
         parts = [self.lines[r][c0 if r == r0 else 0:(c1 + 1) if r == r1 else None] for r in range(r0, r1 + 1)]
         raw = "\n".join(p.rstrip() for p in parts)
         if self.cfg.get("copy_text_only"):
@@ -488,21 +535,20 @@ class Page:
         return colors, period, hard, (shift if self.cfg.get("cycle_dir") == "up" else -shift) % period
 
     def run_rects(self, x0, y0, r, a, b, skip_art):
-        """The rectangles that cover the cells a..b-1 of row r, art cells left out when skip_art."""
-        line, start = self.lines[r], None
-        for c in range(a, b + 1):
-            inside = c < b and not (skip_art and c < len(line) and is_art(line[c]))
-            if inside and start is None:
-                start = c
-            elif not inside and start is not None:
-                yield x0 + start * self.cw, y0 + r * self.ch, (c - start) * self.cw, self.ch
-                start = None
+        """The rectangles that cover the characters a..b-1 of row r, art left out when skip_art."""
+        line, spans = self.lines[r], []
+        for left, right in sorted(self.char_x(r, c) for c in range(a, b) if not (skip_art and c < len(line) and is_art(line[c]))):
+            if spans and left <= spans[-1][1] + .01:   # joined, so that no part is drawn twice
+                left, right = spans[-1][0], max(right, spans.pop()[1])
+            spans.append((left, right))
+        for left, right in spans:
+            yield x0 + left, y0 + r * self.ch, right - left, self.ch
 
     def selection_rows(self, lo, hi):
         """The marked cells of rows lo..hi as (row, a, b): with "copy text only" just what gets copied."""
-        if not self.sel:
+        if not self.sel or not self.lines:
             return
-        (r0, c0), (r1, c1) = sorted(self.sel)
+        (r0, c0), (r1, c1) = self._marked()
         text_only = self.cfg.get("copy_text_only")
         for r in range(max(lo, r0), min(hi, r1 + 1)):
             a, end = c0 if r == r0 else 0, (c1 + 1) if r == r1 else max(len(self.lines[r]), 1)
