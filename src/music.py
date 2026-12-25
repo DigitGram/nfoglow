@@ -210,10 +210,11 @@ class Player:
         self._seek(INTRO, Gst.SeekFlags.NONE)   # no flush: the loop follows without a gap
 
     def _ended(self, *_a):
-        """The next track; but give up after a row of them that failed or were over at once (empty files)."""
+        """The next track; but give up after two rounds of them that failed or were over at once (empty files).
+        One round is not enough: shuffled, the only good track may come first in one round and last in the next."""
         played = self._started is not None and time.monotonic() - self._started > .5
         self._errors = 0 if played else self._errors + 1
-        if self._errors < max(3, len(self.queue)):
+        if self._errors < 2 * len(self.queue):
             self._next()
         else:
             self.stop()

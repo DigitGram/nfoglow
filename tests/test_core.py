@@ -688,10 +688,11 @@ def test_music_gives_up_when_nothing_plays():
     started = []
     player._next = lambda: started.append(1)
     player.playing, player.queue = True, ["a.wav", "b.wav"]
-    for _ in range(3):
+    for _ in range(4):
+        assert player.playing   # two rounds: shuffled, a good track may come first in one and last in the next
         player._prerolled()
         player._ended()   # an empty file: loaded, and over at once
-    assert len(started) == 2 and not player.playing
+    assert len(started) == 3 and not player.playing
     player.playing, player._errors, player._started = True, 2, 0.0   # one that played before it ended
     player._ended()
     assert player.playing and player._errors == 0
