@@ -23,6 +23,7 @@ from ui_view import View  # noqa: E402
 
 
 MENU_MAX = 500      # NFOs listed in the menu of an archive: with thousands, GTK takes seconds for every change
+CRAWL_ROWS = {"slow": 1.5, "mid": 3, "fast": 6}   # auto-scroll: rows a second, so it looks the same at any zoom
 WHEEL_PX = 40       # this many touchpad pixels count as one click of the mouse wheel
 C64_FRAME = 0.075   # the light blue border of the C64 theme: this share of the window width on every side, like the
 #                    original (about 8 % of the screen width), so it keeps its proportions at any zoom or window size
@@ -37,6 +38,8 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         self._tick, self._last_frame, self._fx_time = None, 0, 0.0   # the frame clock; seconds into the effect on opening
         self.loading, self.boot_kind = None, "loader"   # seconds into the tape loader or the DOS boot on opening, or None
         self.name, self._monitor, self._reread_pending = "", None, False
+        self._crawl_tick, self._crawl_at, self._crawl_shown, self._crawl_last = None, 0.0, 0.0, None   # the auto-scroll
+        self._awake = 0   # keeps the screen from going dark during the auto-scroll
         self._pointer, self._pointer_timer = None, None   # full screen hides a resting mouse pointer
         self.members, self.member = [], 0   # the names of the NFOs in the open archive, and which one is shown
         self.page = Page(self.cfg, self.cfg["zoom"] / 100)
@@ -153,7 +156,8 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
             a.connect("activate", cb)
             self.add_action(a)
         for name, cb in (("text-only", self._toggle_text_only), ("fit-width", self._toggle_fit),
-                         ("fullscreen", lambda *a: self.unfullscreen() if self.is_fullscreen() else self.fullscreen())):
+                         ("fullscreen", lambda *a: self.unfullscreen() if self.is_fullscreen() else self.fullscreen()),
+                         ("auto-scroll", self._toggle_crawl)):
             a = Gio.SimpleAction.new_stateful(name, None, GLib.Variant("b", False))   # a check mark in the menu
             a.connect("activate", cb)
             self.add_action(a)
@@ -200,6 +204,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
             return False   # only the dialog closes, the window stays
         if self._monitor:
             self._monitor.cancel()
+        self.stop_crawl()
         self.path, self.data, self._siblings_of = None, None, None
         self.page.set_text("")
         self.view._stars.clear()
@@ -218,6 +223,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         zoom_section.append_item(item)
         view.append(_("Fit width"), "win.fit-width")
         view.append(_("Full screen"), "win.fullscreen")
+        view.append(_("Auto-scroll"), "win.auto-scroll")
         view.append(_("Reload"), "win.reload")
         if music.available():   # a check mark, like the switch in the sidebar
             view.append(_("Music"), "app.music")
@@ -303,6 +309,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         self._watch(path)
         if remember:   # not when a new window only shows the same file again (language change, reset)
             self.app.add_recent(path)
+        self.stop_crawl()
         self.reload()
         self.view.grab_focus()
         self.scroller.get_vadjustment().set_value(0)
@@ -398,6 +405,10 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
             return False
         if self.skip_opening():   # any key ends the effect on opening
             return True
+        # any key but a modifier (Ctrl+wheel zooms) stops the auto-scroll; Space and Esc do nothing more then
+        if not Gdk.KEY_Shift_L <= keyval <= Gdk.KEY_Hyper_R and self.stop_crawl() \
+                and keyval in (Gdk.KEY_space, Gdk.KEY_Escape):
+            return True
         adj = self.scroller.get_vadjustment()
         page = adj.get_page_size() * .9
         if keyval in (Gdk.KEY_Left, Gdk.KEY_Right):
@@ -415,9 +426,10 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         return True
 
     def _escape(self, _c, keyval, *_a):
-        if keyval != Gdk.KEY_Escape or not self.is_fullscreen():
+        if keyval != Gdk.KEY_Escape or not (self._crawl_tick or self.is_fullscreen()):
             return False
-        self.unfullscreen()
+        if not self.stop_crawl():
+            self.unfullscreen()
         return True
 
     def _unless_typing(self, _widget, _args, action):
@@ -468,7 +480,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
             return
         # settings that change nothing on the page; "sidebar" even comes while the window is still being built
         if key in ("recent", "remember_recent", "zoom", "language", "music", "music_dir", "music_shuffle", "volume",
-                   "sidebar", "music_fade", "random_on_start", "music_info", "maximized"):
+                   "sidebar", "music_fade", "random_on_start", "music_info", "maximized", "scroll_speed"):
             return
         self._animate_update()
         if key == "encoding" and self.data is not None:
@@ -823,7 +835,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
             self.zoom_step(-1 if steps > 0 else 1)
         return True
 
-    # ------------------------------------------------------------ full screen
+    # ------------------------------------------------------------ full screen and auto-scroll
 
     def _fullscreen_changed(self, *_a):
         """Only the NFO: the header bar and the sidebar go, and come back as they were."""
@@ -862,6 +874,51 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         for widget in (self.screen, self.view):   # the C64 border too
             widget.set_cursor_from_name("none")
         return False
+
+    def _toggle_crawl(self, *_a):
+        """The auto-scroll: the NFO runs upwards like the credits of a film, from where it is or, at its end, from the top."""
+        if self.stop_crawl():
+            return
+        self.skip_opening()
+        adj = self.scroller.get_vadjustment()
+        end = adj.get_upper() - adj.get_page_size()
+        if end < 1:
+            self.toast(_("The whole NFO is already in view"), 2)
+            return
+        if adj.get_value() > end - 1:
+            adj.set_value(0)
+        self._crawl_at = self._crawl_shown = adj.get_value()
+        self._crawl_last = None
+        self._crawl_tick = self.view.add_tick_callback(self._crawl)
+        self._awake = self.app.inhibit(self, Gtk.ApplicationInhibitFlags.IDLE, _("Auto-scroll"))
+        self.lookup_action("auto-scroll").set_state(GLib.Variant("b", True))
+        self.view.grab_focus()   # its keys stop the auto-scroll
+
+    def stop_crawl(self):
+        """True if the auto-scroll was running."""
+        if self._crawl_tick is None:
+            return False
+        self.view.remove_tick_callback(self._crawl_tick)
+        self._crawl_tick = None
+        if self._awake:
+            self.app.uninhibit(self._awake)
+        self.lookup_action("auto-scroll").set_state(GLib.Variant("b", False))
+        return True
+
+    def _crawl(self, _widget, clock):
+        t, adj = clock.get_frame_time() / 1e6, self.scroller.get_vadjustment()
+        if adj.get_value() != self._crawl_shown:   # scrolled by hand meanwhile: go on from there
+            self._crawl_at = adj.get_value()
+        if self._crawl_last is not None:   # a slow frame does not make it jump
+            self._crawl_at += min(t - self._crawl_last, .1) * CRAWL_ROWS[self.cfg["scroll_speed"]] * self.page.ch
+        self._crawl_last = t
+        scale = self.get_surface().get_scale()   # whole pixels of the screen, so the blocks stay sharp
+        adj.set_value(round(self._crawl_at * scale) / scale)
+        self._crawl_shown = adj.get_value()
+        if self._crawl_shown >= adj.get_upper() - adj.get_page_size() - .5:
+            self.stop_crawl()
+            return False
+        return True
 
     # ------------------------------------------------------------ search
 

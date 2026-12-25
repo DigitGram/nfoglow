@@ -1014,9 +1014,41 @@ msgstr "Gering"
 msgid "Full screen"
 msgstr "Vollbild"
 
+#: src/ui_common.py
+msgid "Auto-scroll"
+msgstr "Automatisch scrollen"
+
+#: src/ui_settings.py
+msgid "Auto-scroll speed"
+msgstr "Tempo beim automatischen Scrollen"
+
+#: src/ui_common.py
+msgid "Slow"
+msgstr "Langsam"
+
+#: src/ui_common.py
+msgid "Normal"
+msgstr "Normal"
+
+#: src/ui_common.py
+msgid "Fast"
+msgstr "Schnell"
+
+#: src/ui_common.py
+msgid "Esc"
+msgstr "Esc"
+
+#: src/ui_common.py
+msgid "Stop the auto-scroll, leave full screen"
+msgstr "Automatisches Scrollen anhalten, Vollbild beenden"
+
 #: src/ui_window.py
 msgid "F11 or Esc leaves full screen"
 msgstr "F11 oder Esc beendet das Vollbild"
+
+#: src/ui_window.py
+msgid "The whole NFO is already in view"
+msgstr "Das ganze NFO ist schon zu sehen"
 
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py:86

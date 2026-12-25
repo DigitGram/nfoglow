@@ -151,7 +151,8 @@ class View(Gtk.Widget, Gtk.Scrollable):
         if self._scroll is not None:   # the last drag's timer can still be pending: two would scroll twice as fast
             GLib.source_remove(self._scroll)
         self._start, self._scroll = self.cell(x, y), None
-        self._link = self._link_under(x, y)
+        stopped = hasattr(self.get_root(), "stop_crawl") and self.get_root().stop_crawl()
+        self._link = None if stopped else self._link_under(x, y)   # a click that stops the auto-scroll opens nothing
         self.grab_focus()
 
     def _update(self, g, dx, dy):

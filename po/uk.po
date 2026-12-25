@@ -855,9 +855,41 @@ msgstr "Слабке"
 msgid "Full screen"
 msgstr "Повний екран"
 
+#: src/ui_common.py
+msgid "Auto-scroll"
+msgstr "Автопрокручування"
+
+#: src/ui_settings.py
+msgid "Auto-scroll speed"
+msgstr "Швидкість автопрокручування"
+
+#: src/ui_common.py
+msgid "Slow"
+msgstr "Повільно"
+
+#: src/ui_common.py
+msgid "Normal"
+msgstr "Звичайно"
+
+#: src/ui_common.py
+msgid "Fast"
+msgstr "Швидко"
+
+#: src/ui_common.py
+msgid "Esc"
+msgstr "Esc"
+
+#: src/ui_common.py
+msgid "Stop the auto-scroll, leave full screen"
+msgstr "Зупинити автопрокручування, вийти з повного екрана"
+
 #: src/ui_window.py
 msgid "F11 or Esc leaves full screen"
 msgstr "F11 або Esc — вийти з повного екрана"
+
+#: src/ui_window.py
+msgid "The whole NFO is already in view"
+msgstr "Увесь NFO вже видно"
 
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py:86

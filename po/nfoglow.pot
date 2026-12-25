@@ -280,6 +280,18 @@ msgid "Breathing"
 msgstr ""
 
 #: src/ui_common.py
+msgid "Slow"
+msgstr ""
+
+#: src/ui_common.py
+msgid "Normal"
+msgstr ""
+
+#: src/ui_common.py
+msgid "Fast"
+msgstr ""
+
+#: src/ui_common.py
 msgid "Random"
 msgstr ""
 
@@ -353,6 +365,14 @@ msgstr ""
 
 #: src/ui_common.py
 msgid "Full screen"
+msgstr ""
+
+#: src/ui_common.py
+msgid "Auto-scroll"
+msgstr ""
+
+#: src/ui_common.py
+msgid "Stop the auto-scroll, leave full screen"
 msgstr ""
 
 #: src/ui_common.py
@@ -437,6 +457,10 @@ msgstr ""
 
 #: src/ui_common.py
 msgid "Save as PNG"
+msgstr ""
+
+#: src/ui_common.py
+msgid "Esc"
 msgstr ""
 
 #: src/ui_common.py
@@ -812,6 +836,10 @@ msgid "Turning it off also clears the list"
 msgstr ""
 
 #: src/ui_settings.py
+msgid "Auto-scroll speed"
+msgstr ""
+
+#: src/ui_settings.py
 msgid "Encoding"
 msgstr ""
 
@@ -1069,6 +1097,10 @@ msgstr ""
 
 #: src/ui_window.py
 msgid "F11 or Esc leaves full screen"
+msgstr ""
+
+#: src/ui_window.py
+msgid "The whole NFO is already in view"
 msgstr ""
 
 #: src/ui_window.py

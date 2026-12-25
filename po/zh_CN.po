@@ -855,9 +855,41 @@ msgstr "轻微"
 msgid "Full screen"
 msgstr "全屏"
 
+#: src/ui_common.py
+msgid "Auto-scroll"
+msgstr "自动滚动"
+
+#: src/ui_settings.py
+msgid "Auto-scroll speed"
+msgstr "自动滚动速度"
+
+#: src/ui_common.py
+msgid "Slow"
+msgstr "慢"
+
+#: src/ui_common.py
+msgid "Normal"
+msgstr "正常"
+
+#: src/ui_common.py
+msgid "Fast"
+msgstr "快"
+
+#: src/ui_common.py
+msgid "Esc"
+msgstr "Esc"
+
+#: src/ui_common.py
+msgid "Stop the auto-scroll, leave full screen"
+msgstr "停止自动滚动，退出全屏"
+
 #: src/ui_window.py
 msgid "F11 or Esc leaves full screen"
 msgstr "按 F11 或 Esc 退出全屏"
+
+#: src/ui_window.py
+msgid "The whole NFO is already in view"
+msgstr "整个 NFO 已经可见"
 
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py:86

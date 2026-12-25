@@ -1034,7 +1034,7 @@ def test_every_setting_is_either_part_of_the_look_or_listed_as_not():
     import ui_common
     not_look = {"zoom", "encoding", "language", "copy_text_only", "recent", "remember_recent",
                 "music", "music_dir", "music_shuffle", "volume", "music_fade", "music_info", "random_on_start",
-                "sidebar", "maximized", "scroller_text", "update_check", "update_last"}
+                "sidebar", "maximized", "scroller_text", "scroll_speed", "update_check", "update_last"}
     unknown = set(core.DEFAULTS) - set(ui_common.LOOK) - not_look
     assert not unknown, f"part of the look (LOOK and roll_look) or behaviour (this list)? {unknown}"
 

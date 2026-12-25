@@ -855,9 +855,41 @@ msgstr "弱"
 msgid "Full screen"
 msgstr "全画面表示"
 
+#: src/ui_common.py
+msgid "Auto-scroll"
+msgstr "自動スクロール"
+
+#: src/ui_settings.py
+msgid "Auto-scroll speed"
+msgstr "自動スクロールの速さ"
+
+#: src/ui_common.py
+msgid "Slow"
+msgstr "遅い"
+
+#: src/ui_common.py
+msgid "Normal"
+msgstr "普通"
+
+#: src/ui_common.py
+msgid "Fast"
+msgstr "速い"
+
+#: src/ui_common.py
+msgid "Esc"
+msgstr "Esc"
+
+#: src/ui_common.py
+msgid "Stop the auto-scroll, leave full screen"
+msgstr "自動スクロールの停止、全画面表示の終了"
+
 #: src/ui_window.py
 msgid "F11 or Esc leaves full screen"
 msgstr "F11 または Esc で全画面表示を終了"
+
+#: src/ui_window.py
+msgid "The whole NFO is already in view"
+msgstr "NFO 全体がすでに表示されています"
 
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py:86

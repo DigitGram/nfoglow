@@ -855,9 +855,41 @@ msgstr "Słabe"
 msgid "Full screen"
 msgstr "Pełny ekran"
 
+#: src/ui_common.py
+msgid "Auto-scroll"
+msgstr "Automatyczne przewijanie"
+
+#: src/ui_settings.py
+msgid "Auto-scroll speed"
+msgstr "Szybkość automatycznego przewijania"
+
+#: src/ui_common.py
+msgid "Slow"
+msgstr "Wolno"
+
+#: src/ui_common.py
+msgid "Normal"
+msgstr "Normalnie"
+
+#: src/ui_common.py
+msgid "Fast"
+msgstr "Szybko"
+
+#: src/ui_common.py
+msgid "Esc"
+msgstr "Esc"
+
+#: src/ui_common.py
+msgid "Stop the auto-scroll, leave full screen"
+msgstr "Zatrzymanie automatycznego przewijania, wyjście z pełnego ekranu"
+
 #: src/ui_window.py
 msgid "F11 or Esc leaves full screen"
 msgstr "F11 lub Esc kończy tryb pełnoekranowy"
+
+#: src/ui_window.py
+msgid "The whole NFO is already in view"
+msgstr "Cały plik NFO jest już widoczny"
 
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py:86

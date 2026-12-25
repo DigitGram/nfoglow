@@ -73,6 +73,7 @@ OPENING_INFO = {
     "neon": N_("The art flickers on like a neon sign; a click or key skips it"),
     "rain": N_("Ones and zeros rain down the window and leave the NFO behind; a click or key skips it")}
 PULSE_MODES = {"beat": N_("To the music"), "breathe": N_("Breathing")}
+SCROLL_SPEEDS = {"slow": N_("Slow"), "mid": N_("Normal"), "fast": N_("Fast")}   # of the auto-scroll
 MUSIC_ORDER = {True: N_("Random"), False: N_("In order")}
 # what the dice change: the look, never the behaviour (encoding, language, music, ...)
 LOOK = ("theme", "soft", "glow_mode", "glow", "ramp", "ramp_colors", "cycle", "cycle_palette", "pulse",
@@ -105,7 +106,8 @@ SHORTCUTS = (
                      ((CTRL, "?"), N_("Keyboard shortcuts")), ((CTRL, "W"), N_("Close the window")),
                      ((CTRL, "Q"), N_("Quit")))),
     (N_("View"), (((CTRL, "T"), N_("Art or text only")), (("F9",), N_("Effects sidebar")),
-                  (("F11",), N_("Full screen")),
+                  (("F11",), N_("Full screen")), (("F8",), N_("Auto-scroll")),
+                  ((N_("Esc"),), N_("Stop the auto-scroll, leave full screen")),
                   ((CTRL, "Z"), N_("Undo the last change to the look")), ((CTRL, "M"), N_("Music on or off")),
                   ((CTRL, "+"), N_("Zoom in")), ((CTRL, "−"), N_("Zoom out")), ((CTRL, "0"), N_("Default zoom")),
                   ((CTRL, N_("Mouse wheel")), N_("Zoom")), (("F5",), N_("Reload")))),
@@ -117,7 +119,8 @@ SHORTCUTS = (
                   ((N_("Shift"), N_("Enter")), N_("Previous match")), ((CTRL, "C"), N_("Copy")),
                   ((CTRL, "A"), N_("Select all")), ((CTRL, "S"), N_("Save as PNG")))),
 )
-FILE_ACTIONS = ("save-png", "save-pdf", "reload", "copy", "copy-all", "select-all", "fit-width", "search", "text-only")
+FILE_ACTIONS = ("save-png", "save-pdf", "reload", "copy", "copy-all", "select-all", "fit-width", "search", "text-only",
+                "auto-scroll")
 ZOOM_STEPS = tuple(range(30, 251, 10))   # = core.ZOOM_MIN..ZOOM_MAX
 ICONS = Path(__file__).resolve().parent.parent / "data" / "icons"   # running from a checkout
 

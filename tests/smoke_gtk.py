@@ -383,6 +383,41 @@ class Smoke(ui_app.App):
         def ended():
             if w.loading is not None or w.view.opening is not None or w.page.reveal is not None:
                 raise AssertionError("an effect on opening did not end")
+        adj = w.scroller.get_vadjustment()
+        def crawling(on, why):
+            if (w._crawl_tick is not None, w.lookup_action("auto-scroll").get_state().unpack()) != (on, on):
+                raise AssertionError(why)
+        def auto_scroll_starts():
+            w.zoom_to(30)
+            w.activate_action("win.auto-scroll", None)
+            crawling(False, "nothing to scroll: the whole page is in view")
+            w.zoom_to(200)
+            adj.set_value(0)
+            w.activate_action("win.auto-scroll", None)
+            crawling(True, "the auto-scroll did not start")
+        def auto_scroll_goes_on_from_where_the_wheel_went():
+            if not 0 < adj.get_value() < 100:
+                raise AssertionError(f"the auto-scroll moved to {adj.get_value()}")
+            w._key(None, Gdk.KEY_Control_L, 0, 0)
+            crawling(True, "Ctrl alone (for Ctrl+wheel) must not stop the auto-scroll")
+            adj.set_value(200)
+        def a_key_stops_the_auto_scroll():
+            if not 200 < adj.get_value() < 300:
+                raise AssertionError(f"the auto-scroll should go on from 200, not {adj.get_value()}")
+            at = adj.get_value()
+            if not w._key(None, Gdk.KEY_space, 0, 0) or adj.get_value() != at:
+                raise AssertionError("Space should stop the auto-scroll and nothing more")
+            crawling(False, "Space did not stop the auto-scroll")
+        def the_auto_scroll_ends_at_the_end():
+            crawling(False, "the auto-scroll goes on at the end of the page")
+            w.activate_action("win.auto-scroll", None)
+            if adj.get_value() != 0:
+                raise AssertionError("at the end the auto-scroll should start from the top")
+            w.view._begin(None, 5, 5)
+            crawling(False, "a click did not stop the auto-scroll")
+            w.activate_action("win.auto-scroll", None)
+            w.load(DEMO)
+            crawling(False, "opening a file did not stop the auto-scroll")
         def full_screen_shows_only_the_nfo():   # without a window manager the window never gets there: say it did
             sidebar = self.cfg["sidebar"]
             w.split.set_show_sidebar(True)
@@ -511,6 +546,15 @@ class Smoke(ui_app.App):
             a_random_look_is_saved_only_when_kept,
             lambda: w.split.set_show_sidebar(True),
             touchpad_zooms_step_by_step,
+            auto_scroll_starts,
+            lambda: None,
+            auto_scroll_goes_on_from_where_the_wheel_went,
+            lambda: None,
+            a_key_stops_the_auto_scroll,
+            lambda: (adj.set_value(adj.get_upper() - adj.get_page_size() - 5), w.activate_action("win.auto-scroll", None)),
+            lambda: None,
+            lambda: None,
+            the_auto_scroll_ends_at_the_end,
             full_screen_shows_only_the_nfo,
             export_spares_the_open_file,
             lambda: alerts[-1].emit("response", "again"),

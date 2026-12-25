@@ -14,7 +14,7 @@ import i18n  # noqa: E402
 import music  # noqa: E402
 from i18n import N_, _  # noqa: E402
 from ui_common import (SUB_SETTINGS, CRT_MASKS, CUSTOM_COLORS, CYCLE_DIRECTIONS, CYCLE_PALETTES, ENCODINGS, GLOW_MODES,  # noqa: E402
-                       MUSIC_ORDER, PULSE_MODES, SMOOTH_AMOUNTS, SPARKLE_AMOUNTS, STARS_MODES, THEME_NAMES, THEME_RAMPS, WOBBLE_AMOUNTS, opening_row,
+                       MUSIC_ORDER, PULSE_MODES, SCROLL_SPEEDS, SMOOTH_AMOUNTS, SPARKLE_AMOUNTS, STARS_MODES, THEME_NAMES, THEME_RAMPS, WOBBLE_AMOUNTS, opening_row,
                        slider)
 
 
@@ -247,6 +247,7 @@ class SettingsDialog:
                                 "copy_text_only"))
         behave.add(self._switch(_("Remember recent files"), _("Turning it off also clears the list"),
                                 "remember_recent"))
+        behave.add(self._combo(_("Auto-scroll speed"), SCROLL_SPEEDS, "scroll_speed"))
         behave.add(self._combo(_("Encoding"), ENCODINGS, "encoding"))
         behave.add(self._combo(_("Language"), {"auto": N_("System default"), **i18n.languages()}, "language"))
         reset = Gtk.Button(label=_("Reset"), valign=Gtk.Align.CENTER, css_classes=["destructive-action"])

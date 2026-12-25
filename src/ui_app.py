@@ -18,7 +18,7 @@ import core  # noqa: E402
 import i18n  # noqa: E402
 import music  # noqa: E402
 from i18n import _  # noqa: E402
-from ui_common import (BOOL_ACTIONS, ENCODINGS, ICONS, LOOK, LOOK_CHOICES, OPENINGS, RAMPS_DARK, RAMPS_LIGHT, SHORTCUTS, STYLES, SUB_SETTINGS,  # noqa: E402
+from ui_common import (BOOL_ACTIONS, ENCODINGS, ICONS, LOOK, LOOK_CHOICES, OPENINGS, RAMPS_DARK, RAMPS_LIGHT, SCROLL_SPEEDS, SHORTCUTS, STYLES, SUB_SETTINGS,  # noqa: E402
                        THEME_RAMPS, ramp_for_theme)
 from page import DOS_FONT_READY  # noqa: E402
 from ui_settings import SettingsDialog  # noqa: E402
@@ -31,7 +31,7 @@ class App(SettingsDialog, Adw.Application):
 
     def __init__(self):
         super().__init__(application_id=core.APP_ID, flags=Gio.ApplicationFlags.HANDLES_OPEN)
-        self.cfg = core.load_settings({**LOOK_CHOICES, "encoding": ENCODINGS})
+        self.cfg = core.load_settings({**LOOK_CHOICES, "encoding": ENCODINGS, "scroll_speed": SCROLL_SPEEDS})
         self.first_start = not os.path.exists(core.CONFIG)   # also when a damaged file was just set aside
         i18n.set_language(self.cfg["language"])
         self.recent_menu = Gio.Menu()   # shared by the Open buttons of all windows
@@ -101,7 +101,7 @@ class App(SettingsDialog, Adw.Application):
                           ("win.zoom-in", "<Ctrl>plus <Ctrl>equal <Ctrl>KP_Add"),
                           ("win.zoom-out", "<Ctrl>minus <Ctrl>KP_Subtract"), ("win.zoom-reset", "<Ctrl>0 <Ctrl>KP_0"),
                           ("win.reload", "F5 <Ctrl>r"), ("win.toggle-effects", "F9"),
-                          ("win.fullscreen", "F11"), ("app.music", "<Ctrl>m"),
+                          ("win.fullscreen", "F11"), ("win.auto-scroll", "F8"), ("app.music", "<Ctrl>m"),
                           ("app.preferences", "<Ctrl>comma"), ("app.shortcuts", "<Ctrl>question"), ("window.close", "<Ctrl>w"), ("app.quit", "<Ctrl>q")):
             self.set_accels_for_action(act, keys.split())
         self._apply_music()

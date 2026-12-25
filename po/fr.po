@@ -855,9 +855,41 @@ msgstr "Léger"
 msgid "Full screen"
 msgstr "Plein écran"
 
+#: src/ui_common.py
+msgid "Auto-scroll"
+msgstr "Défilement automatique"
+
+#: src/ui_settings.py
+msgid "Auto-scroll speed"
+msgstr "Vitesse du défilement automatique"
+
+#: src/ui_common.py
+msgid "Slow"
+msgstr "Lente"
+
+#: src/ui_common.py
+msgid "Normal"
+msgstr "Normale"
+
+#: src/ui_common.py
+msgid "Fast"
+msgstr "Rapide"
+
+#: src/ui_common.py
+msgid "Esc"
+msgstr "Échap"
+
+#: src/ui_common.py
+msgid "Stop the auto-scroll, leave full screen"
+msgstr "Arrêter le défilement automatique, quitter le plein écran"
+
 #: src/ui_window.py
 msgid "F11 or Esc leaves full screen"
 msgstr "F11 ou Échap pour quitter le plein écran"
+
+#: src/ui_window.py
+msgid "The whole NFO is already in view"
+msgstr "Le NFO est déjà entièrement visible"
 
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py:86
