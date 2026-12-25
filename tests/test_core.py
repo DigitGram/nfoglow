@@ -450,6 +450,8 @@ def test_srr():
            + stored(b"group-release.sfv", b"file 12345678") + stored(b"group-release.nfo", b"\xdb\xdb NFO")
            + _block(0x71, 0x8000, b"\x10\x00\x00\x00" + b"\x05\x00part1", b""))
     assert decode.srr_files(srr) == {"group-release.sfv": b"file 12345678", "group-release.nfo": b"\xdb\xdb NFO"}
+    # a name longer than its header: many such tiny blocks would fill the memory
+    assert decode.srr_files(b"iii\0\0\x07\0" + _block(0x6A, 0, b"\0\0\0\0\xff\xff") * 9) == {}
     with tempfile.TemporaryDirectory() as d:
         path = Path(d) / "Group-Release.srr"
         path.write_bytes(srr)

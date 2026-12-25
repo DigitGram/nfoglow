@@ -244,6 +244,8 @@ def srr_files(data):
         if kind == 0x6A:
             length = int.from_bytes(data[pos + 7:pos + 11], "little")
             name_len = int.from_bytes(data[pos + 11:pos + 13], "little")
+            if size < 13 + name_len:
+                break   # damaged: many tiny blocks with long names would fill the memory
             name = data[pos + 13:pos + 13 + name_len].decode("utf-8", "replace")
             files[name] = data[pos + size:pos + size + length]
             pos += length
