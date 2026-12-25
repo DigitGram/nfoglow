@@ -31,8 +31,8 @@ class App(SettingsDialog, Adw.Application):
 
     def __init__(self):
         super().__init__(application_id=core.APP_ID, flags=Gio.ApplicationFlags.HANDLES_OPEN)
-        self.first_start = not os.path.exists(core.CONFIG)
         self.cfg = core.load_settings({**LOOK_CHOICES, "encoding": ENCODINGS})
+        self.first_start = not os.path.exists(core.CONFIG)   # also when a damaged file was just set aside
         i18n.set_language(self.cfg["language"])
         self.recent_menu = Gio.Menu()   # shared by the Open buttons of all windows
         self.player = None              # music.Player, made when music is first switched on

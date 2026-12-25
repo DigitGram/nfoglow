@@ -538,6 +538,10 @@ class Smoke(ui_app.App):
 app = Smoke()
 app.set_flags(app.get_flags() | Gio.ApplicationFlags.NON_UNIQUE)
 app.run([sys.argv[0]])
+with open(ui_app.core.CONFIG, "w") as f:
+    f.write("{broken")
+if not ui_app.App().first_start:   # the damaged file is set aside: pick the theme of the desktop again
+    errors.append("a start after a damaged settings file should count as a first start")
 if errors:
     print("\n".join(errors))
     sys.exit(1)
