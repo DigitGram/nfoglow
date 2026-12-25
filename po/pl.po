@@ -651,8 +651,8 @@ msgstr "Powrót do kolorów motywu"
 msgid "This NFO is too long for a PNG. Save it as a PDF instead."
 msgstr "Ten plik NFO jest za długi na PNG. Zapisz go jako PDF."
 
-msgid "An export cannot replace NFO, text or archive files. Choose a name ending in .png or .pdf."
-msgstr "Eksport nie może zastąpić plików NFO, plików tekstowych ani archiwów. Wybierz nazwę kończącą się na .png lub .pdf."
+msgid "An export cannot replace NFO, text or archive files. Choose a name ending in {ending}."
+msgstr "Eksport nie może zastąpić plików NFO, plików tekstowych ani archiwów. Wybierz nazwę kończącą się na {ending}."
 
 msgid "Not saved"
 msgstr "Nie zapisano"
@@ -890,6 +890,50 @@ msgstr "F11 lub Esc kończy tryb pełnoekranowy"
 #: src/ui_window.py
 msgid "The whole NFO is already in view"
 msgstr "Cały plik NFO jest już widoczny"
+
+#: src/ui_window.py
+msgid "Save as video…"
+msgstr "Zapisz jako wideo…"
+
+#: src/ui_clip.py
+msgid "Save as video"
+msgstr "Zapisz jako wideo"
+
+#: src/ui_clip.py
+msgid "The NFO with its look and its opening effect, rolling by like film credits."
+msgstr "Plik NFO ze swoim wyglądem i efektem otwarcia, przewijany jak napisy końcowe filmu."
+
+#: src/ui_clip.py
+msgid "Size"
+msgstr "Rozmiar"
+
+#: src/ui_clip.py
+msgid "Speed"
+msgstr "Szybkość"
+
+#: src/ui_clip.py
+msgid "Length"
+msgstr "Długość"
+
+#: src/ui_clip.py
+msgid "Save…"
+msgstr "Zapisz…"
+
+#: src/ui_clip.py
+msgid "Saving the video…"
+msgstr "Zapisywanie wideo…"
+
+#: src/ui_clip.py
+msgid "Video saved"
+msgstr "Zapisano wideo"
+
+#: src/ui_clip.py
+msgid "Could not save the video: {error}"
+msgstr "Nie udało się zapisać wideo: {error}"
+
+#: src/ui_clip.py
+msgid "No video encoder found. Install the “good” plugins of GStreamer."
+msgstr "Nie znaleziono kodera wideo. Zainstaluj wtyczki „good” GStreamera."
 
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py:86

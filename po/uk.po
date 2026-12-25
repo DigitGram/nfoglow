@@ -651,8 +651,8 @@ msgstr "Повернутися до кольорів теми"
 msgid "This NFO is too long for a PNG. Save it as a PDF instead."
 msgstr "Цей NFO задовгий для PNG. Збережіть його як PDF."
 
-msgid "An export cannot replace NFO, text or archive files. Choose a name ending in .png or .pdf."
-msgstr "Експорт не може замінити файли NFO, текстові файли чи архіви. Виберіть назву, що закінчується на .png або .pdf."
+msgid "An export cannot replace NFO, text or archive files. Choose a name ending in {ending}."
+msgstr "Експорт не може замінити файли NFO, текстові файли чи архіви. Виберіть назву, що закінчується на {ending}."
 
 msgid "Not saved"
 msgstr "Не збережено"
@@ -890,6 +890,50 @@ msgstr "F11 або Esc — вийти з повного екрана"
 #: src/ui_window.py
 msgid "The whole NFO is already in view"
 msgstr "Увесь NFO вже видно"
+
+#: src/ui_window.py
+msgid "Save as video…"
+msgstr "Зберегти як відео…"
+
+#: src/ui_clip.py
+msgid "Save as video"
+msgstr "Зберегти як відео"
+
+#: src/ui_clip.py
+msgid "The NFO with its look and its opening effect, rolling by like film credits."
+msgstr "NFO з його виглядом та ефектом відкриття, що пливе, як титри фільму."
+
+#: src/ui_clip.py
+msgid "Size"
+msgstr "Розмір"
+
+#: src/ui_clip.py
+msgid "Speed"
+msgstr "Швидкість"
+
+#: src/ui_clip.py
+msgid "Length"
+msgstr "Тривалість"
+
+#: src/ui_clip.py
+msgid "Save…"
+msgstr "Зберегти…"
+
+#: src/ui_clip.py
+msgid "Saving the video…"
+msgstr "Збереження відео…"
+
+#: src/ui_clip.py
+msgid "Video saved"
+msgstr "Відео збережено"
+
+#: src/ui_clip.py
+msgid "Could not save the video: {error}"
+msgstr "Не вдалося зберегти відео: {error}"
+
+#: src/ui_clip.py
+msgid "No video encoder found. Install the “good” plugins of GStreamer."
+msgstr "Не знайдено відеокодера. Установіть плагіни «good» для GStreamer."
 
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py:86

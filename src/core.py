@@ -200,6 +200,8 @@ THEMES = {k: (*map(_hex, v[:4]), v[4]) for k, v in {
     "c64":      ("#352879", "#a59ff0", "#7c70da", "#d2cdff", True),   # the blue screen, its light blue a bit lighter to read
 }.items()}
 C64_BORDER = "#6c5eb5"   # the light blue border around the C64 screen (the theme shows it around the view)
+C64_FRAME = 0.075   # its width on every side as a share of the width of the window, like the original (about 8 % of the
+#                    screen), so it keeps its proportions at any zoom or window size
 # the C64 palette ("Pepto") and the bands the C64 demos cycled through their logos
 C64 = {k: _hex(v) for k, v in {"black": "#000000", "white": "#ffffff", "red": "#68372b", "cyan": "#70a4b2",
                                 "purple": "#6f3d86", "green": "#588d43", "blue": "#352879", "yellow": "#b8c76f",

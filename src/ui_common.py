@@ -73,6 +73,7 @@ OPENING_INFO = {
     "neon": N_("The art flickers on like a neon sign; a click or key skips it"),
     "rain": N_("Ones and zeros rain down the window and leave the NFO behind; a click or key skips it")}
 PULSE_MODES = {"beat": N_("To the music"), "breathe": N_("Breathing")}
+SCROLL_ROWS = {"slow": 1.5, "mid": 3, "fast": 6}   # rows a second, so it looks the same at any zoom
 SCROLL_SPEEDS = {"slow": N_("Slow"), "mid": N_("Normal"), "fast": N_("Fast")}   # of the auto-scroll
 MUSIC_ORDER = {True: N_("Random"), False: N_("In order")}
 # what the dice change: the look, never the behaviour (encoding, language, music, ...)
@@ -120,7 +121,7 @@ SHORTCUTS = (
                   ((CTRL, "A"), N_("Select all")), ((CTRL, "S"), N_("Save as PNG")))),
 )
 FILE_ACTIONS = ("save-png", "save-pdf", "reload", "copy", "copy-all", "select-all", "fit-width", "search", "text-only",
-                "auto-scroll")
+                "auto-scroll", "save-video")
 ZOOM_STEPS = tuple(range(30, 251, 10))   # = core.ZOOM_MIN..ZOOM_MAX
 ICONS = Path(__file__).resolve().parent.parent / "data" / "icons"   # running from a checkout
 

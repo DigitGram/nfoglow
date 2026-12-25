@@ -71,6 +71,58 @@ msgstr ""
 msgid "NfoGlow {version} is available"
 msgstr ""
 
+#: src/ui_clip.py
+msgid "Save as video"
+msgstr ""
+
+#: src/ui_clip.py
+msgid "The NFO with its look and its opening effect, rolling by like film credits."
+msgstr ""
+
+#: src/ui_clip.py
+msgid "Cancel"
+msgstr ""
+
+#: src/ui_clip.py
+msgid "Save…"
+msgstr ""
+
+#: src/ui_clip.py
+msgid "Saving the video…"
+msgstr ""
+
+#: src/ui_clip.py
+msgid "No video encoder found. Install the “good” plugins of GStreamer."
+msgstr ""
+
+#: src/ui_clip.py
+msgid "Size"
+msgstr ""
+
+#: src/ui_clip.py
+msgid "Speed"
+msgstr ""
+
+#: src/ui_clip.py
+msgid "Music"
+msgstr ""
+
+#: src/ui_clip.py
+msgid "Length"
+msgstr ""
+
+#: src/ui_clip.py
+msgid "Video saved"
+msgstr ""
+
+#: src/ui_clip.py
+msgid "Open"
+msgstr ""
+
+#: src/ui_clip.py
+msgid "Could not save the video: {error}"
+msgstr ""
+
 #: src/ui_common.py
 msgid "Ctrl"
 msgstr ""
@@ -340,10 +392,6 @@ msgid "Play the effect now"
 msgstr ""
 
 #: src/ui_common.py
-msgid "Open"
-msgstr ""
-
-#: src/ui_common.py
 msgid "Preferences"
 msgstr ""
 
@@ -516,10 +564,6 @@ msgid "Reset all settings?"
 msgstr ""
 
 #: src/ui_settings.py
-msgid "Cancel"
-msgstr ""
-
-#: src/ui_settings.py
 msgid "Reset"
 msgstr ""
 
@@ -529,10 +573,6 @@ msgstr ""
 
 #: src/ui_settings.py
 msgid "Animation"
-msgstr ""
-
-#: src/ui_settings.py
-msgid "Music"
 msgstr ""
 
 #: src/ui_settings.py
@@ -996,10 +1036,6 @@ msgid "Not saved"
 msgstr ""
 
 #: src/ui_window.py
-msgid "An export cannot replace NFO, text or archive files. Choose a name ending in .png or .pdf."
-msgstr ""
-
-#: src/ui_window.py
 msgid "Choose another name"
 msgstr ""
 
@@ -1049,6 +1085,10 @@ msgstr ""
 
 #: src/ui_window.py
 msgid "Search (Ctrl+F)"
+msgstr ""
+
+#: src/ui_window.py
+msgid "Save as video…"
 msgstr ""
 
 #: src/ui_window.py
@@ -1117,6 +1157,10 @@ msgstr ""
 
 #: src/ui_window.py
 msgid "This NFO is too long for a PNG. Save it as a PDF instead."
+msgstr ""
+
+#: src/ui_window.py
+msgid "An export cannot replace NFO, text or archive files. Choose a name ending in {ending}."
 msgstr ""
 
 #: src/ui_window.py

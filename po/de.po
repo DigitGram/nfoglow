@@ -810,8 +810,8 @@ msgstr "Zurück zu den Farben des Schemas"
 msgid "This NFO is too long for a PNG. Save it as a PDF instead."
 msgstr "Diese NFO ist zu lang für ein PNG. Speichere sie stattdessen als PDF."
 
-msgid "An export cannot replace NFO, text or archive files. Choose a name ending in .png or .pdf."
-msgstr "Ein Export kann keine NFO-, Text- oder Archivdateien ersetzen. Wähle einen Namen mit der Endung .png oder .pdf."
+msgid "An export cannot replace NFO, text or archive files. Choose a name ending in {ending}."
+msgstr "Ein Export kann keine NFO-, Text- oder Archivdateien ersetzen. Wähle einen Namen mit der Endung {ending}."
 
 msgid "Not saved"
 msgstr "Nicht gespeichert"
@@ -1049,6 +1049,50 @@ msgstr "F11 oder Esc beendet das Vollbild"
 #: src/ui_window.py
 msgid "The whole NFO is already in view"
 msgstr "Das ganze NFO ist schon zu sehen"
+
+#: src/ui_window.py
+msgid "Save as video…"
+msgstr "Als Video speichern …"
+
+#: src/ui_clip.py
+msgid "Save as video"
+msgstr "Als Video speichern"
+
+#: src/ui_clip.py
+msgid "The NFO with its look and its opening effect, rolling by like film credits."
+msgstr "Das NFO mit seinem Aussehen und dem Effekt beim Öffnen, es läuft durch wie ein Filmabspann."
+
+#: src/ui_clip.py
+msgid "Size"
+msgstr "Größe"
+
+#: src/ui_clip.py
+msgid "Speed"
+msgstr "Tempo"
+
+#: src/ui_clip.py
+msgid "Length"
+msgstr "Länge"
+
+#: src/ui_clip.py
+msgid "Save…"
+msgstr "Speichern …"
+
+#: src/ui_clip.py
+msgid "Saving the video…"
+msgstr "Video wird gespeichert …"
+
+#: src/ui_clip.py
+msgid "Video saved"
+msgstr "Video gespeichert"
+
+#: src/ui_clip.py
+msgid "Could not save the video: {error}"
+msgstr "Das Video konnte nicht gespeichert werden: {error}"
+
+#: src/ui_clip.py
+msgid "No video encoder found. Install the “good” plugins of GStreamer."
+msgstr "Kein Video-Encoder gefunden. Installiere die „good“-Plugins von GStreamer."
 
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py:86

@@ -17,16 +17,13 @@ import overlays  # noqa: E402
 from decode import BROWSE_SUFFIXES, read_member, real_path  # noqa: E402
 from i18n import N_, _  # noqa: E402
 from page import Page, TooBig, WouldOverwrite, fill  # noqa: E402
-from ui_common import ENCODINGS, FILE_ACTIONS, LOOK_CHOICES, LOOK_SHARED, OPENINGS, ZOOM_STEPS  # noqa: E402
+from ui_common import ENCODINGS, FILE_ACTIONS, LOOK_CHOICES, LOOK_SHARED, OPENINGS, SCROLL_ROWS, ZOOM_STEPS  # noqa: E402
 from ui_sidebar import EffectsSidebar  # noqa: E402
 from ui_view import View  # noqa: E402
 
 
 MENU_MAX = 500      # NFOs listed in the menu of an archive: with thousands, GTK takes seconds for every change
-CRAWL_ROWS = {"slow": 1.5, "mid": 3, "fast": 6}   # auto-scroll: rows a second, so it looks the same at any zoom
 WHEEL_PX = 40       # this many touchpad pixels count as one click of the mouse wheel
-C64_FRAME = 0.075   # the light blue border of the C64 theme: this share of the window width on every side, like the
-#                    original (about 8 % of the screen width), so it keeps its proportions at any zoom or window size
 
 class Window(EffectsSidebar, Adw.ApplicationWindow):
     """One window showing one file (self.page). It reacts to settings through setting_changed() and runs the frame
@@ -39,6 +36,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         self.loading, self.boot_kind = None, "loader"   # seconds into the tape loader or the DOS boot on opening, or None
         self.name, self._monitor, self._reread_pending = "", None, False
         self._crawl_tick, self._crawl_at, self._crawl_shown, self._crawl_last = None, 0.0, 0.0, None   # the auto-scroll
+        self.saving = None   # the video that is being saved (ui_clip.SaveClip)
         self._awake = 0   # keeps the screen from going dark during the auto-scroll
         self._pointer, self._pointer_timer = None, None   # full screen hides a resting mouse pointer
         self.members, self.member = [], 0   # the names of the NFOs in the open archive, and which one is shown
@@ -144,7 +142,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         self.add_breakpoint(narrow)
 
         for name, cb in (("open", self.open_dialog), ("save-png", lambda *a: self.export(".png")),
-                         ("save-pdf", lambda *a: self.export(".pdf")), ("reload", lambda *a: self.reread()),
+                         ("save-pdf", lambda *a: self.export(".pdf")), ("save-video", self.save_video), ("reload", lambda *a: self.reread()),
                          ("copy", self.copy), ("copy-all", self.copy_all),
                          ("copy-look", self.copy_look), ("paste-look", self.paste_look),
                          ("select-all", self.select_all), ("zoom-in", lambda *a: self.zoom_step(1)),
@@ -235,6 +233,8 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         export.append(_("Copy to clipboard"), "win.copy-all")
         export.append(_("Save as PNG…"), "win.save-png")
         export.append(_("Save as PDF…"), "win.save-pdf")
+        if music.available():   # GStreamer makes the video too
+            export.append(_("Save as video…"), "win.save-video")
         look.append(_("Copy look"), "win.copy-look")
         look.append(_("Paste look"), "win.paste-look")
         share.append_submenu(_("Export"), export)
@@ -447,8 +447,8 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         screen = monitor.get_geometry() if monitor else None
         header = self.bar.get_height() or 47   # not measured yet before the first show
         c64 = self.cfg["theme"] == "c64"   # the border around the C64 screen
-        width = int(self.page.width / (1 - 2 * C64_FRAME)) if c64 else self.page.width
-        height = self.page.height + header + (2 * round(C64_FRAME * width) if c64 else 0)
+        width = int(self.page.width / (1 - 2 * core.C64_FRAME)) if c64 else self.page.width
+        height = self.page.height + header + (2 * round(core.C64_FRAME * width) if c64 else 0)
         if screen:
             width, height = min(width, int(screen.width * .9)), min(height, int(screen.height * .9))
         self.set_default_size(max(width, 620), max(height, 420))
@@ -533,19 +533,24 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         except TooBig:
             self.toast(_("This NFO is too long for a PNG. Save it as a PDF instead."))
         except WouldOverwrite:
-            self._ask_other_name(dialog)
+            self._ask_other_name(dialog, ".png / .pdf", self._saved)
         except Exception as e:   # cairo raises its own error types
             self.toast(_("Could not save the image: {error}").format(error=e))
 
-    def _ask_other_name(self, save):
+    def save_video(self, *_a):
+        import ui_clip   # imported late: nothing of it is needed until a video is asked for
+        ui_clip.SaveClip(self)
+
+    def _ask_other_name(self, save, ending, saved):
         """A dialog, not a toast: nothing was saved, and the way on is another name."""
-        alert = Adw.AlertDialog.new(_("Not saved"), _("An export cannot replace NFO, text or archive files. Choose a name ending in .png or .pdf."))
+        alert = Adw.AlertDialog.new(_("Not saved"), _(
+            "An export cannot replace NFO, text or archive files. Choose a name ending in {ending}.").format(ending=ending))
         alert.add_response("no", _("Cancel"))
         alert.add_response("again", _("Choose another name"))
         alert.set_response_appearance("again", Adw.ResponseAppearance.SUGGESTED)
         alert.set_default_response("again")
         alert.set_close_response("no")
-        alert.choose(self, None, lambda a, res: a.choose_finish(res) == "again" and save.save(self, None, self._saved))
+        alert.choose(self, None, lambda a, res: a.choose_finish(res) == "again" and save.save(self, None, saved))
 
     # ------------------------------------------------------------ view
 
@@ -615,7 +620,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         self.crt.queue_draw()   # round corners only for the living tube
         self.roll_layer.set_visible(art and cfg["crt"] and cfg["crt_live"])
         self.noise.set_visible(art and cfg["crt"] and cfg["crt_live"])
-        needed = self._animating_page() or self._overlay_moving()
+        needed = not self.saving and (self._animating_page() or self._overlay_moving())
         if needed and self._tick is None:
             self._tick = self.view.add_tick_callback(self._frame)
         elif not needed and self._tick is not None:
@@ -763,7 +768,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
 
     def _apply_frame(self):
         c64 = self.cfg["theme"] == "c64"
-        frame = round(C64_FRAME * self.screen.get_width()) if c64 else 0
+        frame = round(core.C64_FRAME * self.screen.get_width()) if c64 else 0
         if frame == self._margin:
             return
         self._margin = frame
@@ -910,7 +915,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         if adj.get_value() != self._crawl_shown:   # scrolled by hand meanwhile: go on from there
             self._crawl_at = adj.get_value()
         if self._crawl_last is not None:   # a slow frame does not make it jump
-            self._crawl_at += min(t - self._crawl_last, .1) * CRAWL_ROWS[self.cfg["scroll_speed"]] * self.page.ch
+            self._crawl_at += min(t - self._crawl_last, .1) * SCROLL_ROWS[self.cfg["scroll_speed"]] * self.page.ch
         self._crawl_last = t
         scale = self.get_surface().get_scale()   # whole pixels of the screen, so the blocks stay sharp
         adj.set_value(round(self._crawl_at * scale) / scale)

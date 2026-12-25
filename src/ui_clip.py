@@ -1,0 +1,158 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 DigitGram
+"""Saving the open NFO as a video: a few choices, the name of the file, and the progress with a way to stop."""
+import os
+import random
+
+import gi
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+
+import clip  # noqa: E402
+import music  # noqa: E402
+import page as pages  # noqa: E402
+from i18n import _  # noqa: E402
+from ui_common import SCROLL_ROWS, SCROLL_SPEEDS  # noqa: E402
+
+SIZES = {(1920, 1080): "1920 × 1080", (1280, 720): "1280 × 720"}
+
+
+def _track(app):
+    """The track that plays now, else one from the user's folder or of the built-in ones; None without any."""
+    if app.player and app.player.playing and app.player._current:
+        return app.player._current
+    files = music.tracks(app.cfg["music_dir"]) if app.cfg["music_dir"] else []
+    files = files or music.tracks(music.BUILTIN)
+    return (random.choice(files) if app.cfg["music_shuffle"] else files[0]) if files else None
+
+
+class SaveClip:
+    """One go at it, from the first question to the file."""
+
+    def __init__(self, window):
+        self.w, self.app, self.job = window, window.app, None
+        self.formats = clip.formats()
+        if not self.formats:
+            window.toast(_("No video encoder found. Install the “good” plugins of GStreamer."))
+            return
+        window.stop_crawl()
+        self.track = _track(self.app)
+        self.scenes = {}
+        sizes, speeds = list(SIZES), list(SCROLL_SPEEDS)
+        self.size = Adw.ComboRow(title=_("Size"), model=Gtk.StringList.new(list(SIZES.values())))
+        self.speed = Adw.ComboRow(title=_("Speed"), model=Gtk.StringList.new([_(v) for v in SCROLL_SPEEDS.values()]),
+                                  selected=speeds.index(self.app.cfg["scroll_speed"]))
+        by_us = self.track and os.path.dirname(self.track) == music.BUILTIN
+        self.music = Adw.SwitchRow(title=_("Music"), active=bool(self.track) and self.app.cfg["music"], sensitive=bool(self.track),
+                                   use_markup=False, subtitle="Stennish" if by_us else os.path.basename(self.track or ""))
+        self.credit = f"{_('Music (CC BY 4.0)')}: Stennish" if by_us else ""
+        self.length = Gtk.Label(css_classes=["numeric", "dim-label"])
+        length = Adw.ActionRow(title=_("Length"))
+        length.add_suffix(self.length)
+        rows = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        for row in (self.size, self.speed, self.music, length):
+            rows.append(row)
+
+        def show(*_a):
+            scene = self.scene(sizes[self.size.get_selected()], speeds[self.speed.get_selected()])
+            self.speed.set_visible(scene.way > 0)   # a short NFO stands still
+            seconds = round(scene.seconds)
+            self.length.set_label(f"{seconds // 60}:{seconds % 60:02}")
+        for row in (self.size, self.speed):
+            row.connect("notify::selected", show)
+        show()
+        ask = Adw.AlertDialog.new(_("Save as video"), _("The NFO with its look and its opening effect, rolling by like film credits."))
+        ask.set_extra_child(rows)
+        ask.add_response("no", _("Cancel"))
+        ask.add_response("save", _("Save…"))
+        ask.set_response_appearance("save", Adw.ResponseAppearance.SUGGESTED)
+        ask.set_default_response("save")
+        ask.set_close_response("no")
+        ask.choose(window, None, lambda d, res: d.choose_finish(res) == "save" and self.ask_name())
+
+    def scene(self, size, speed):
+        w = self.w
+        if size not in self.scenes:
+            try:
+                mtime = os.stat(w.path).st_mtime
+            except OSError:
+                mtime = None
+            self.scenes[size] = clip.Scene(w.data, w.name, w.cfg, size, w.text_only, w._scroller_text(), mtime)
+        self.chosen = self.scenes[size]
+        self.chosen.rows = SCROLL_ROWS[speed]
+        return self.chosen
+
+    def ask_name(self):
+        self.source = self.w.path   # another file could be opened while the video is saved
+        name = os.path.splitext(self.w.name.split(" › ")[-1])[0]
+        Gtk.FileDialog(initial_name=name + next(iter(self.formats))).save(self.w, None, self.named)
+
+    def named(self, dialog, result):
+        try:
+            path = dialog.save_finish(result).get_path()
+        except GLib.Error:
+            return
+        if not self.w.get_application():   # closed in the meantime
+            return
+        ending = os.path.splitext(path)[1].lower()
+        try:
+            pages._check_target(path, self.source)
+            folder = os.path.dirname(os.path.realpath(path))
+            if not os.access(path if os.path.exists(path) else folder, os.W_OK):   # now, not after minutes of work
+                raise PermissionError(f"{path}: {os.strerror(13)}")
+        except pages.WouldOverwrite:
+            self.w._ask_other_name(dialog, next(iter(self.formats)), self.named)
+            return
+        except OSError as e:
+            self.failed(e)
+            return
+        self.path = path
+        self.start(ending if ending in self.formats else next(iter(self.formats)))
+
+    def start(self, ending):
+        self.bar = Gtk.ProgressBar(show_text=True)
+        self.dialog = Adw.AlertDialog.new(_("Saving the video…"), None)
+        self.dialog.set_extra_child(self.bar)
+        self.dialog.add_response("stop", _("Cancel"))
+        self.dialog.set_close_response("stop")
+        self.dialog.connect("response", lambda *_a: self.finish(cancel=True))
+        self.dialog.present(self.w)
+        self.awake = self.app.inhibit(self.w, Gtk.ApplicationInhibitFlags.IDLE | Gtk.ApplicationInhibitFlags.SUSPEND,
+                                      _("Saving the video…"))
+        self.w.saving = self   # the window behind stands still and leaves the graphics card to the video
+        self.w._animate_update()
+        track = self.track if self.music.get_active() else None
+        self.chosen.credit = self.credit if track else ""
+        self.job = clip.Job(self.chosen, self.w.get_renderer(), ending, track, self.progress, self.done, self.failed)
+
+    def progress(self, part):
+        self.bar.set_fraction(part)
+        self.bar.set_text(f"{int(part * 100)} %")
+
+    def finish(self, cancel=False):
+        """The end, whichever way: the dialog goes and the window moves again."""
+        if self.w.saving is not self:
+            return   # closing the dialog comes here once more
+        self.w.saving = None
+        if cancel and self.job:
+            self.job.cancel()
+        if self.awake:
+            self.app.uninhibit(self.awake)
+        self.dialog.force_close()
+        self.w._animate_update()
+
+    def done(self, data):
+        self.finish()
+        try:
+            pages._save(self.path, data)
+        except OSError as e:
+            self.failed(e)
+            return
+        toast = Adw.Toast(title=_("Video saved"), button_label=_("Open"), timeout=8)
+        toast.connect("button-clicked", lambda *_a: Gtk.FileLauncher(file=Gio.File.new_for_path(self.path)).launch(self.w, None, None))
+        self.w.toasts.add_toast(toast)
+
+    def failed(self, error):
+        self.finish()
+        self.w.toast(_("Could not save the video: {error}").format(error=error))

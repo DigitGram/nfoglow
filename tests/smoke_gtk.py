@@ -420,6 +420,52 @@ class Smoke(ui_app.App):
             w.activate_action("win.auto-scroll", None)
             w.load(DEMO)
             crawling(False, "opening a file did not stop the auto-scroll")
+        def videos_are_saved_or_stopped():
+            import clip
+            import time
+            import ui_clip
+            def wait(done, why):
+                until = time.monotonic() + 25
+                while not done():
+                    if time.monotonic() > until:
+                        raise AssertionError(why)
+                    GLib.MainContext.default().iteration(False)
+                    time.sleep(.001)
+            def start(name):
+                w.get_visible_dialog().emit("response", "save")
+                wait(lambda: dialogs.save.called, "no question for the name of the video")
+                saver, dialogs.save.called = dialogs.save.call_args[0][2].__self__, False
+                saver.music.set_active(True)
+                dialogs.save_finish.return_value = Gio.File.new_for_path(name)
+                saver.named(dialogs, None)
+                return saver
+            if not clip.formats():
+                raise AssertionError("no video encoder: is gstreamer1.0-plugins-good missing?")
+            ending = next(iter(clip.formats()))
+            video, nfo = Path(out, "clip" + ending), Path(out, "clip.nfo")
+            nfo.write_bytes(b"spare me")
+            dialogs = mock.Mock()
+            with mock.patch.object(ui_clip.Gtk, "FileDialog", lambda **_k: dialogs), \
+                    mock.patch.dict(ui_clip.SIZES, {(320, 180): "tiny"}, clear=True), \
+                    mock.patch.multiple(clip, HOLD=.3, STILL=1.0, CREDIT=.5):
+                w.save_video()
+                saver = start(str(video))
+                wait(lambda: w.saving is None, "the video did not get done")
+                if not video.exists() or video.stat().st_size < 2000 or not saver.chosen.credit.endswith("Stennish"):
+                    raise AssertionError("the video is missing or empty, or does not name the musician")
+                video.unlink()
+                w.save_video()
+                start(str(video))
+                wait(lambda: w.saving.job.i > 3, "the video did not start")
+                w.saving.dialog.emit("response", "stop")
+                if w.saving or video.exists():
+                    raise AssertionError("Cancel should stop the video and leave no file")
+                w.save_video()
+                asked = len(alerts)
+                start(str(nfo))
+                if w.saving or nfo.read_bytes() != b"spare me" or len(alerts) != asked + 1 or ending not in alerts[-1].get_body():
+                    raise AssertionError("a video must not replace an NFO")
+                alerts[-1].close()
         def full_screen_shows_only_the_nfo():   # without a window manager the window never gets there: say it did
             sidebar = self.cfg["sidebar"]
             w.split.set_show_sidebar(True)
@@ -558,6 +604,7 @@ class Smoke(ui_app.App):
             lambda: None,
             the_auto_scroll_ends_at_the_end,
             full_screen_shows_only_the_nfo,
+            videos_are_saved_or_stopped,
             export_spares_the_open_file,
             lambda: alerts[-1].emit("response", "again"),
             another_name_opens_the_save_dialog_again,

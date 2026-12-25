@@ -24,11 +24,13 @@ Everything is in `src/`:
 | `gpu.py` | The same page for the window, put together by the graphics card |
 | `overlays.py` | What lies over the window: scanlines, the live CRT, the sine scroller and the tape loader and DOS boot |
 | `music.py` | The music player (GStreamer, loaded only when music is on) |
+| `clip.py` | An NFO as a video: draws every frame and encodes it with GStreamer |
 | `i18n.py` | Translations from `po/*.po` |
 | `ui_app.py` | The application: actions, settings changes, styles, random look |
 | `ui_window.py` | A window: loading, browsing, search, zoom, the animation clock |
 | `ui_view.py` | The NFO view: scrolling, selecting, links |
 | `ui_sidebar.py`, `ui_settings.py` | The effects sidebar and the preferences dialog |
+| `ui_clip.py` | The dialogs for saving a video |
 | `ui_common.py` | Names and tables the UI parts share |
 | `ui_about.py`, `ui_about_art.py` | Artwork of the About dialog |
 | `about_info.py` | The Troubleshooting and What's New pages of the About dialog (the same file in TrustCopy and HashTally) |

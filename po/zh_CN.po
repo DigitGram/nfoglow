@@ -651,8 +651,8 @@ msgstr "恢复为主题颜色"
 msgid "This NFO is too long for a PNG. Save it as a PDF instead."
 msgstr "此 NFO 太长，无法保存为 PNG。请改为保存为 PDF。"
 
-msgid "An export cannot replace NFO, text or archive files. Choose a name ending in .png or .pdf."
-msgstr "导出不能替换 NFO、文本或压缩包文件。请选择以 .png 或 .pdf 结尾的名称。"
+msgid "An export cannot replace NFO, text or archive files. Choose a name ending in {ending}."
+msgstr "导出不能替换 NFO、文本或压缩包文件。请选择以 {ending} 结尾的名称。"
 
 msgid "Not saved"
 msgstr "未保存"
@@ -890,6 +890,50 @@ msgstr "按 F11 或 Esc 退出全屏"
 #: src/ui_window.py
 msgid "The whole NFO is already in view"
 msgstr "整个 NFO 已经可见"
+
+#: src/ui_window.py
+msgid "Save as video…"
+msgstr "另存为视频…"
+
+#: src/ui_clip.py
+msgid "Save as video"
+msgstr "另存为视频"
+
+#: src/ui_clip.py
+msgid "The NFO with its look and its opening effect, rolling by like film credits."
+msgstr "NFO 连同其外观和打开效果，像电影片尾字幕一样滚动。"
+
+#: src/ui_clip.py
+msgid "Size"
+msgstr "尺寸"
+
+#: src/ui_clip.py
+msgid "Speed"
+msgstr "速度"
+
+#: src/ui_clip.py
+msgid "Length"
+msgstr "时长"
+
+#: src/ui_clip.py
+msgid "Save…"
+msgstr "保存…"
+
+#: src/ui_clip.py
+msgid "Saving the video…"
+msgstr "正在保存视频…"
+
+#: src/ui_clip.py
+msgid "Video saved"
+msgstr "视频已保存"
+
+#: src/ui_clip.py
+msgid "Could not save the video: {error}"
+msgstr "无法保存视频：{error}"
+
+#: src/ui_clip.py
+msgid "No video encoder found. Install the “good” plugins of GStreamer."
+msgstr "未找到视频编码器。请安装 GStreamer 的“good”插件。"
 
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py:86

@@ -64,6 +64,7 @@ NfoGlow paints them as exact pixels, optionally with a soft glow, and keeps the 
 - **Sit back.** Full screen (F11) shows nothing but the NFO, and auto-scroll (F8) lets it roll by like film credits, at three speeds.
 - **Themes.** Light, Dark, Black & White, Amber, Terminal, Paper, C64 and Custom, with any monospace font.
 - **Share your look.** Copy look puts one line of text on the clipboard, Paste look applies it. No paths or file lists are shared.
+- **Save as video.** An MP4 or WebM of the NFO with its look, its opening effect and music, rolling by like film credits.
 - **Save as PNG or PDF** (Ctrl+S), also from the shell: `nfoglow --png out.png file.nfo`.
 - **Native look.** GTK 4 and libadwaita, in ten languages.
 
@@ -82,7 +83,7 @@ NfoGlow paints them as exact pixels, optionally with a soft glow, and keeps the 
   - Debian/Ubuntu: `sudo apt install python3-gi python3-gi-cairo gir1.2-adw-1`
   - Fedora: `sudo dnf install python3-gobject libadwaita`
   - Arch: `sudo pacman -S python-gobject python-cairo libadwaita`
-- Optional, for music: GStreamer with its Python bindings (Debian/Ubuntu: `gir1.2-gstreamer-1.0 gstreamer1.0-plugins-good`; the tracker formats MOD, XM, S3M and IT need the openmpt plugin from `gstreamer1.0-plugins-bad`). Without it NfoGlow works, just without music.
+- Optional, for music and videos: GStreamer with its Python bindings (Debian/Ubuntu: `gir1.2-gstreamer-1.0 gstreamer1.0-plugins-good`; the tracker formats MOD, XM, S3M and IT need the openmpt plugin from `gstreamer1.0-plugins-bad`). It also saves the videos: as MP4 if there is an H.264 encoder (`gstreamer1.0-plugins-ugly` or `-bad` and `gstreamer1.0-libav`), else as WebM. Without GStreamer NfoGlow works, just without music and videos.
 
 Older systems are not supported; the installer stops with an install hint.
 

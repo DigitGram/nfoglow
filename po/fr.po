@@ -651,8 +651,8 @@ msgstr "Retour aux couleurs du thème"
 msgid "This NFO is too long for a PNG. Save it as a PDF instead."
 msgstr "Ce NFO est trop long pour un PNG. Enregistrez-le plutôt en PDF."
 
-msgid "An export cannot replace NFO, text or archive files. Choose a name ending in .png or .pdf."
-msgstr "Un export ne peut pas remplacer un fichier NFO, un fichier texte ou une archive. Choisissez un nom se terminant par .png ou .pdf."
+msgid "An export cannot replace NFO, text or archive files. Choose a name ending in {ending}."
+msgstr "Un export ne peut pas remplacer un fichier NFO, un fichier texte ou une archive. Choisissez un nom se terminant par {ending}."
 
 msgid "Not saved"
 msgstr "Non enregistré"
@@ -890,6 +890,50 @@ msgstr "F11 ou Échap pour quitter le plein écran"
 #: src/ui_window.py
 msgid "The whole NFO is already in view"
 msgstr "Le NFO est déjà entièrement visible"
+
+#: src/ui_window.py
+msgid "Save as video…"
+msgstr "Enregistrer en vidéo…"
+
+#: src/ui_clip.py
+msgid "Save as video"
+msgstr "Enregistrer en vidéo"
+
+#: src/ui_clip.py
+msgid "The NFO with its look and its opening effect, rolling by like film credits."
+msgstr "Le NFO avec son apparence et son effet d’ouverture, défilant comme un générique de film."
+
+#: src/ui_clip.py
+msgid "Size"
+msgstr "Taille"
+
+#: src/ui_clip.py
+msgid "Speed"
+msgstr "Vitesse"
+
+#: src/ui_clip.py
+msgid "Length"
+msgstr "Durée"
+
+#: src/ui_clip.py
+msgid "Save…"
+msgstr "Enregistrer…"
+
+#: src/ui_clip.py
+msgid "Saving the video…"
+msgstr "Enregistrement de la vidéo…"
+
+#: src/ui_clip.py
+msgid "Video saved"
+msgstr "Vidéo enregistrée"
+
+#: src/ui_clip.py
+msgid "Could not save the video: {error}"
+msgstr "Impossible d’enregistrer la vidéo : {error}"
+
+#: src/ui_clip.py
+msgid "No video encoder found. Install the “good” plugins of GStreamer."
+msgstr "Aucun encodeur vidéo trouvé. Installez les greffons « good » de GStreamer."
 
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits
 #: src/about_info.py:86

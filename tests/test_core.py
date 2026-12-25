@@ -1048,6 +1048,16 @@ def test_the_dos_font_is_bundled_and_has_the_vga_cell():
     assert (ROOT / "data" / "fonts" / "LICENSE.txt").is_file() and "VileR" in (ROOT / "data" / "fonts" / "README.md").read_text()
 
 
+def test_the_music_of_a_video_goes_round():
+    import clip
+    track = clip.Track.__new__(clip.Track)   # no GStreamer: only the sums
+    track.pcm, track.end, track.loop = b"".join(i.to_bytes(4, "little") for i in range(10)), 10, 4
+    heard = track.sound(0, 5) + track.sound(5, 12)
+    assert [int.from_bytes(heard[i:i + 4], "little") for i in range(0, len(heard), 4)] == [*range(10), 4, 5, 6, 7, 8, 9, 4]
+    track.grid, track.levels, track.end, track.loop = None, [.1, .2], clip.RATE, 0
+    assert track.level(.03) == .2 and track.level(1.0) == .1   # after its end the track starts over, and so does its beat
+
+
 def test_every_style_sets_every_effect():
     """A style must set each on/off effect, or switching from one style to another leaves effects of the first on."""
     import ui_common
