@@ -425,6 +425,14 @@ class Smoke(ui_app.App):
                     go()
                     crawling(on, why)
                 w.stop_crawl()
+                w.entry.set_text("p r e s e n t s")   # at the top, out of view from there
+                at = round((adj.get_upper() - adj.get_page_size()) * .8)
+                adj.set_value(at)
+                w.activate_action("win.auto-scroll", None)
+                w.reload()
+                if adj.get_value() != at:
+                    raise AssertionError(f"a reload should leave the auto-scroll at {at}, not at {adj.get_value()}")
+                w.stop_crawl()
                 w.search.set_search_mode(False)
                 adj.set_value(0)
             w.activate_action("win.auto-scroll", None)

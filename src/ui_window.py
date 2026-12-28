@@ -473,7 +473,11 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
                                 f"{len(self.data) / 1024:.1f} KB")
         self._show_members()
         if self.search.get_search_mode():
+            adj = self.scroller.get_vadjustment()
+            at = adj.get_value()
             self.find()
+            if self._crawl_tick is not None:   # the auto-scroll goes on from where it is, not from the first match
+                adj.set_value(at)
         if self._fitting():
             self._fit()
 
