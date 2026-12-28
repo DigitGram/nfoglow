@@ -112,7 +112,8 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
             views.append(Gtk.ToggleButton(label=_(label), tooltip_text=_(tip), action_name="win.view",
                                           action_target=GLib.Variant("s", target)))
         self.bar.pack_start(views)
-        self.bar.pack_end(self._main_menu())
+        self.menu_button = self._main_menu()
+        self.bar.pack_end(self.menu_button)
         self.split = Adw.OverlaySplitView(content=self.toasts, sidebar=self._effects_sidebar(),
                                           sidebar_position=Gtk.PackType.END, show_sidebar=self.cfg["sidebar"],
                                           min_sidebar_width=270, max_sidebar_width=320)
@@ -188,9 +189,13 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         keys = Gtk.EventControllerKey()   # last in line: a dialog, a menu or the search field takes its Esc first
         keys.connect("key-pressed", self._escape)
         self.add_controller(keys)
+        keys = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)   # before GTK looks for a menu
+        keys.connect("key-pressed", self._menu_key)
+        self.add_controller(keys)
         motion = Gtk.EventControllerMotion()
         motion.connect("motion", self._pointer_moved)
         self.add_controller(motion)
+        self.menu_button.connect("notify::active", lambda *_a: self.is_fullscreen() and self._reveal_bar())
         self.connect("notify::fullscreened", self._fullscreen_changed)
         for signal in ("map", "unmap", "notify::suspended"):   # suspended: minimized, covered or on another workspace
             self.connect(signal, self._keep_awake)
@@ -863,9 +868,24 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
             return
         self._pointer = x, y
         self._show_pointer()
-        if self.is_fullscreen():   # the header bar comes when the pointer touches the top edge, until it leaves the bar
-            shown = self.toolbar.get_reveal_top_bars()
-            self.toolbar.set_reveal_top_bars(y < (self.bar.get_height() if shown else 2))
+        if self.is_fullscreen():
+            self._reveal_bar()
+
+    def _reveal_bar(self):
+        """In full screen the header bar comes when the pointer touches the top edge, until it leaves the bar, and stays
+        while its main menu is open."""
+        y = self._pointer[1] if self._pointer else self.get_height()
+        edge = self.bar.get_height() if self.toolbar.get_reveal_top_bars() else 2
+        self.toolbar.set_reveal_top_bars(self.menu_button.get_active() or y < edge)
+
+    def _menu_key(self, _c, keyval, _code, state):
+        """F10 opens the main menu. GTK does that by itself, but not while full screen hides the header bar."""
+        if (keyval != Gdk.KEY_F10 or state & Gtk.accelerator_get_default_mod_mask() or not self.is_fullscreen()
+                or self.toolbar.get_reveal_top_bars() or self.get_visible_dialog()):
+            return False
+        self.toolbar.set_reveal_top_bars(True)
+        self.menu_button.popup()
+        return True
 
     def _show_pointer(self):
         """The mouse pointer, in full screen only until it has rested for two seconds."""

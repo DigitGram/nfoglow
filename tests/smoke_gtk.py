@@ -511,6 +511,14 @@ class Smoke(ui_app.App):
                     w._escape(None, Gdk.KEY_Escape)
                 if not leave.called:
                     raise AssertionError("Esc should leave full screen")
+                if not w._menu_key(None, Gdk.KEY_F10, 0, Gdk.ModifierType(0)) or not w.menu_button.get_active():
+                    raise AssertionError("F10 should open the main menu in full screen")
+                w._pointer_moved(None, 300, 301)
+                if not w.toolbar.get_reveal_top_bars():
+                    raise AssertionError("the header bar should stay while its menu is open")
+                w.menu_button.popdown()
+                if w.toolbar.get_reveal_top_bars():
+                    raise AssertionError("the header bar should go with its menu")
             w._fullscreen_changed()
             if not w.toolbar.get_reveal_top_bars() or (not w.split.get_collapsed() and w.split.get_show_sidebar() != kept):
                 raise AssertionError("the bars should come back after full screen")
