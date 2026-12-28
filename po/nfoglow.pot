@@ -132,6 +132,10 @@ msgid "Choose a name ending in {ending}."
 msgstr ""
 
 #: src/ui_clip.py
+msgid "“{name}” was created or changed while the video was being made. Replace it?"
+msgstr ""
+
+#: src/ui_clip.py
 msgid "An export cannot replace NFO, text or archive files. Choose a name ending in {ending}."
 msgstr ""
 
@@ -1137,6 +1141,10 @@ msgstr ""
 
 #: src/ui_window.py
 msgid "All files"
+msgstr ""
+
+#: src/ui_window.py
+msgid "Replace"
 msgstr ""
 
 #: src/ui_window.py

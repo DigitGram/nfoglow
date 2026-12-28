@@ -29,6 +29,15 @@ def _tracks(app):
     return [now, *(f for f in files if f != now)] if now else files
 
 
+def _stamp(path):
+    """Changes when another file takes this place or its content changes; None without a file."""
+    try:
+        st = os.stat(path)
+        return st.st_ino, st.st_size, st.st_mtime_ns
+    except OSError:
+        return None
+
+
 class SaveClip:
     """One go at it, from the first question to the file."""
 
@@ -103,17 +112,17 @@ class SaveClip:
     def choose(self):
         self.chooser.save(self.w, None, self.named)
 
-    def ask_again(self, body):
-        """Nothing was saved; the way on is another name."""
-        self.problem = body
-        self.w._ask_other_name(body, self.choose, self.drop)
+    def ask_again(self, body, replace=None):
+        """Nothing was saved; the way on is another name (or to replace the file)."""
+        self.problem = body, replace
+        self.w._ask_other_name(body, self.choose, replace, self.drop)
 
     def named(self, chooser, result):
         try:
             path = chooser.save_finish(result).get_path()
         except GLib.Error:   # cancelled
             if self.video:   # not a reason to throw minutes of work away: back to the question
-                self.ask_again(self.problem)
+                self.ask_again(*self.problem)
             else:
                 self.drop()
             return
@@ -140,7 +149,7 @@ class SaveClip:
             chooser.set_initial_name(os.path.basename(base) + next(iter(self.formats)))
             self.ask_again(_("Choose a name ending in {ending}.").format(ending=endings))
             return
-        self.path = path
+        self.path, self.before = path, _stamp(path)
         if self.video:
             self.write()
         else:
@@ -192,7 +201,12 @@ class SaveClip:
         self.video = video
         self.write()
 
-    def write(self):
+    def write(self, replace=False):
+        now = _stamp(self.path)
+        if now and now != self.before and not replace:
+            self.ask_again(_("“{name}” was created or changed while the video was being made. Replace it?").format(
+                name=os.path.basename(self.path)), lambda: self.write(replace=True))
+            return
         try:
             pages._save(self.path, self.video)
         except OSError as e:

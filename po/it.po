@@ -947,3 +947,11 @@ msgstr "Scegli un nome che termini in {ending}."
 #: src/ui_clip.py
 msgid "NfoGlow cannot write to this location. Choose a folder on this computer."
 msgstr "NfoGlow non può salvare in questa posizione. Scegli una cartella su questo computer."
+
+#: src/ui_clip.py
+msgid "“{name}” was created or changed while the video was being made. Replace it?"
+msgstr "“{name}” è stato creato o modificato durante la creazione del video. Sostituirlo?"
+
+#: src/ui_window.py
+msgid "Replace"
+msgstr "Sostituisci"

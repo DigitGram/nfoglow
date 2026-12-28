@@ -550,15 +550,19 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         import ui_clip   # imported late: nothing of it is needed until a video is asked for
         ui_clip.SaveClip(self)
 
-    def _ask_other_name(self, body, again, cancelled=lambda: None):
-        """A dialog, not a toast: nothing was saved, and the way on is another name."""
+    def _ask_other_name(self, body, again, replace=None, cancelled=lambda: None):
+        """A dialog, not a toast: nothing was saved, and the way on is another name, or to replace the file if offered."""
         alert = Adw.AlertDialog.new(_("Not saved"), body)
         alert.add_response("no", _("Cancel"))
+        if replace:
+            alert.add_response("replace", _("Replace"))
+            alert.set_response_appearance("replace", Adw.ResponseAppearance.DESTRUCTIVE)
         alert.add_response("again", _("Choose another name"))
         alert.set_response_appearance("again", Adw.ResponseAppearance.SUGGESTED)
         alert.set_default_response("again")
         alert.set_close_response("no")
-        alert.choose(self, None, lambda a, res: again() if a.choose_finish(res) == "again" else cancelled())
+        answers = {"no": cancelled, "again": again, "replace": replace}
+        alert.choose(self, None, lambda a, res: answers[a.choose_finish(res)]())
 
     # ------------------------------------------------------------ view
 

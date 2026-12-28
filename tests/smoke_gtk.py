@@ -536,18 +536,23 @@ class Smoke(ui_app.App):
                         raise AssertionError("the video should show the NFO it was asked for")
                 finally:
                     w.data, w.name = shown
-                # a damaged track is skipped; a failed write is no end
+                # a damaged track is skipped; a file that comes up meanwhile is not replaced unasked; a failed write is no end
                 saver.music.set_active(True)
                 saver.tracks = [str(bad), good]
                 answer(saver, video)
                 job = saver.job
                 wait(lambda: job.i > 3, "a damaged track should be skipped")
-                with mock.patch.object(ui_clip.pages, "_save", side_effect=OSError(28, "disk full")):
-                    wait(lambda: w.saving is None, "the video did not get done")
-                    wait(lambda: alerts[-1].get_mapped(), "a failed write should ask for another name")
-                question("disk full")
+                video.write_bytes(b"new")
+                wait(lambda: w.saving is None, "the video did not get done")
+                wait(lambda: alerts[-1].get_mapped(), "no question about the new file")
+                question(video.name)
+                if video.read_bytes() != b"new":
+                    raise AssertionError("a file made meanwhile was replaced without a question")
                 answer(saver, None)
-                question("disk full")
+                question(video.name)
+                with mock.patch.object(ui_clip.pages, "_save", side_effect=OSError(28, "disk full")):
+                    alerts[-1].emit("response", "replace")
+                    wait(lambda: "disk full" in alerts[-1].get_body(), "a failed write should ask for another name")
                 if not saver.video:
                     raise AssertionError("a failed write must not lose the video")
                 answer(saver, video)
