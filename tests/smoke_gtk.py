@@ -395,8 +395,21 @@ class Smoke(ui_app.App):
             crawling(False, "nothing to scroll: the whole page is in view")
             w.zoom_to(200)
             adj.set_value(0)
+            with mock.patch.object(self, "inhibit", return_value=7), mock.patch.object(self, "uninhibit") as release:
+                w.activate_action("win.auto-scroll", None)   # a hidden display has no session to keep awake: say it has
+                crawling(True, "the auto-scroll did not start")
+                if w._awake != 7:
+                    raise AssertionError("the auto-scroll should keep the screen awake")
+                with mock.patch.object(ui_app.Window, "is_suspended", lambda _w: True):
+                    w.notify("suspended")
+                if w._awake or release.call_args != mock.call(7):
+                    raise AssertionError("a window nobody sees should not keep the screen awake")
+                w.notify("suspended")
+                w.stop_crawl()
+                if w._awake or release.call_count != 2:
+                    raise AssertionError("the screen should be free to go dark after the auto-scroll")
+                adj.set_value(0)
             w.activate_action("win.auto-scroll", None)
-            crawling(True, "the auto-scroll did not start")
         def auto_scroll_goes_on_from_where_the_wheel_went():
             if not 0 < adj.get_value() < 100:
                 raise AssertionError(f"the auto-scroll moved to {adj.get_value()}")

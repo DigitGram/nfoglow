@@ -192,6 +192,8 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         motion.connect("motion", self._pointer_moved)
         self.add_controller(motion)
         self.connect("notify::fullscreened", self._fullscreen_changed)
+        for signal in ("map", "unmap", "notify::suspended"):   # suspended: minimized, covered or on another workspace
+            self.connect(signal, self._keep_awake)
         self.connect("close-request", self._closed)   # not "destroy": the monitor holds the window, so that never comes
 
 
@@ -895,7 +897,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         self._crawl_at = self._crawl_shown = adj.get_value()
         self._crawl_last = None
         self._crawl_tick = self.view.add_tick_callback(self._crawl)
-        self._awake = self.app.inhibit(self, Gtk.ApplicationInhibitFlags.IDLE, _("Auto-scroll"))
+        self._keep_awake()
         self.lookup_action("auto-scroll").set_state(GLib.Variant("b", True))
         self.view.grab_focus()   # its keys stop the auto-scroll
 
@@ -905,10 +907,18 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
             return False
         self.view.remove_tick_callback(self._crawl_tick)
         self._crawl_tick = None
-        if self._awake:
-            self.app.uninhibit(self._awake)
+        self._keep_awake()
         self.lookup_action("auto-scroll").set_state(GLib.Variant("b", False))
         return True
+
+    def _keep_awake(self, *_a):
+        """The screen stays awake during the auto-scroll, but not for a window nobody sees: there it stands still."""
+        on = self._crawl_tick is not None and self.get_mapped() and not self.is_suspended()
+        if on and not self._awake:
+            self._awake = self.app.inhibit(self, Gtk.ApplicationInhibitFlags.IDLE, _("Auto-scroll"))
+        elif self._awake and not on:
+            self.app.uninhibit(self._awake)
+            self._awake = 0
 
     def _crawl(self, _widget, clock):
         t, adj = clock.get_frame_time() / 1e6, self.scroller.get_vadjustment()
