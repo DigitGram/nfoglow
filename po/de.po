@@ -1060,7 +1060,7 @@ msgstr "Als Video speichern"
 
 #: src/ui_clip.py
 msgid "The NFO with its look and its opening effect, rolling by like film credits."
-msgstr "Das NFO mit seinem Aussehen und dem Effekt beim Öffnen, das wie ein Filmabspann durchläuft."
+msgstr "Das NFO läuft mit seinem Aussehen und dem Effekt beim Öffnen wie ein Filmabspann durch."
 
 #: src/ui_clip.py
 msgid "Size"
