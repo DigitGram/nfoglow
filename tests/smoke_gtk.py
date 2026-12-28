@@ -515,10 +515,12 @@ class Smoke(ui_app.App):
                 if w.saving or nfo.read_bytes() != b"spare me":
                     raise AssertionError("a video must not replace an NFO")
                 question(ending)
-                for name in ("clip", "clip.mkv", "clip.png"):
+                for name, better in (("clip", "clip"), ("clip.mkv", "clip"), ("clip.png", "clip"), ("Game.v1.2-GRP", "Game.v1.2-GRP")):
                     answer(saver, Path(out, name))
                     if w.saving or Path(out, name).exists():
                         raise AssertionError(f"{name} does not say what is in the file")
+                    if dialogs.set_initial_name.call_args != mock.call(better + ending):
+                        raise AssertionError(f"instead of {name} the app suggests {dialogs.set_initial_name.call_args}")
                     question(ending)
                 remote = mock.Mock(**{"get_path.return_value": None})   # e.g. an sftp:// folder
                 dialogs.save_finish.return_value = remote

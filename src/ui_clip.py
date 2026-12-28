@@ -17,6 +17,7 @@ import page as pages  # noqa: E402
 from i18n import _  # noqa: E402
 from ui_common import SCROLL_ROWS, SCROLL_SPEEDS  # noqa: E402
 
+VIDEOS = (*clip.TYPES, ".mkv", ".avi", ".mov", ".m4v", ".gif", ".png", ".pdf")   # endings, not a part of the name like ".v1"
 SIZES = {(1920, 1080): "1920 × 1080", (1280, 720): "1280 × 720"}
 
 
@@ -132,7 +133,8 @@ class SaveClip:
         if path is None:   # a network folder
             self.ask_again(_("NfoGlow cannot write to this location. Choose a folder on this computer."))
             return
-        base, ending = os.path.splitext(path)
+        name = os.path.basename(path)
+        base, ending = os.path.splitext(name)
         endings = " / ".join(self.formats)
         try:
             pages._check_target(path, self.source)
@@ -146,7 +148,7 @@ class SaveClip:
             self.ask_again(_("Could not save the video: {error}").format(error=e))
             return
         if ending.lower() not in self.formats:   # the name must not promise another format than the one written
-            chooser.set_initial_name(os.path.basename(base) + next(iter(self.formats)))
+            chooser.set_initial_name((base if ending.lower() in VIDEOS else name) + next(iter(self.formats)))
             self.ask_again(_("Choose a name ending in {ending}.").format(ending=endings))
             return
         self.path, self.before = path, _stamp(path)
