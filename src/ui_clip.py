@@ -186,10 +186,18 @@ class SaveClip:
         if self.awake:
             self.app.uninhibit(self.awake)
         self.dialog.force_close()
+        GLib.timeout_add(100, self._gone, self.dialog)
         self.w._animate_update()
         if cancel:
             self.job.cancel()
             self.drop()
+
+    def _gone(self, dialog):
+        """libadwaita 1.5 does not close a dialog that has not been drawn yet, but opens it: try until it is gone."""
+        if dialog not in list(self.w.get_dialogs()):
+            return False
+        dialog.force_close()
+        return True
 
     def failed(self, error):
         self.finish()

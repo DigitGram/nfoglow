@@ -560,11 +560,16 @@ class Smoke(ui_app.App):
                     raise AssertionError("the video was not written to the second name")
                 freed(saver)
 
-                # errors: a message, not a dialog that waits for ever
+                # errors: a message, not a dialog that waits for ever, not even if the first close() is ignored (libadwaita 1.5)
+                close, ignored = Adw.AlertDialog.force_close, set()
+                def second_time(dialog):
+                    if dialog in ignored:
+                        close(dialog)
+                    ignored.add(dialog)
                 for tracks, broken in (([str(bad)], None), ([], "TemporaryFile"), ([good], "TemporaryFile")):
                     w.save_video()
-                    with mock.patch.object(w, "toast") as toast, mock.patch.object(
-                            clip.tempfile, broken or "gettempdir", side_effect=OSError(28, "disk full")):
+                    with mock.patch.object(w, "toast") as toast, mock.patch.object(Adw.AlertDialog, "force_close", second_time), \
+                            mock.patch.object(clip.tempfile, broken or "gettempdir", side_effect=OSError(28, "disk full")):
                         w.get_visible_dialog().emit("response", "save")
                         wait(lambda: dialogs.save.called, "no question for the name of the video")
                         saver, dialogs.save.called = dialogs.save.call_args[0][2].__self__, False
@@ -572,6 +577,7 @@ class Smoke(ui_app.App):
                         saver.tracks = tracks
                         answer(saver, video)
                         wait(lambda: w.saving is None, "an error should end the video")
+                        wait(lambda: saver.dialog not in list(w.get_dialogs()), "the progress dialog stays after an error")
                     if not toast.called or ("disk full" if broken else bad.name) not in toast.call_args[0][0]:
                         raise AssertionError(f"an error should be shown, not {toast.call_args}")
                     freed(saver)
