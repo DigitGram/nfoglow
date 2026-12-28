@@ -23,7 +23,7 @@ from page import Page, fill  # noqa: E402
 
 FPS = 30
 HOLD = 2.0         # seconds the page rests before and after it rolls
-STILL = 8.0        # seconds a page is shown that fits into the picture
+STILL = 8.0        # seconds every page is shown at least, also one that fits into the picture
 CREDIT = 3.0       # seconds the name of the musician is shown at the end
 RATE = 44100       # samples of the music a second; a frame has a whole number of them
 SAMPLE = 4         # bytes: 16 bits, stereo
@@ -96,7 +96,7 @@ class Scene:
 
     @property
     def seconds(self):
-        return self.intro + (2 * HOLD + self.way / (self.rows * self.page.ch) if self.way else STILL)
+        return self.intro + max(STILL, 2 * HOLD + self.way / (self.rows * self.page.ch))
 
     def draw(self, renderer, t, level):
         """The picture t seconds into the video as a texture. level: the beat of the music, or None."""

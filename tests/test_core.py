@@ -1054,6 +1054,21 @@ def test_the_dos_font_is_bundled_and_has_the_vga_cell():
     assert (ROOT / "data" / "fonts" / "LICENSE.txt").is_file() and "VileR" in (ROOT / "data" / "fonts" / "README.md").read_text()
 
 
+def test_a_video_shows_every_page_long_enough():
+    import clip
+    def scene(lines, opening="off"):
+        cfg = {**core.DEFAULTS, "opening": opening, "font": core.DOS_FONT}   # the same height on every computer
+        return clip.Scene(b"\r\n".join([b"x" * 78] * lines), "a.nfo", cfg, (1920, 1080))
+    for rows in (1.5, 3, 6):
+        for lines, rolls in ((15, False), (26, True), (200, True)):
+            s = scene(lines)
+            s.rows = rows
+            assert (s.way > 0) == rolls
+            assert s.seconds == (8 if lines < 200 else 2 * clip.HOLD + s.way / (rows * s.page.ch))   # as fast as ever
+    s = scene(26, "glitch")
+    assert s.seconds == s.intro + 8 > 8   # the opening effect comes on top
+
+
 def test_the_music_of_a_video_goes_round():
     import clip
     track = clip.Track.__new__(clip.Track)   # no GStreamer: only the sums
