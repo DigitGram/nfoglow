@@ -188,8 +188,8 @@ class SaveClip:
         self.w.saving = None
         if self.awake:
             self.app.uninhibit(self.awake)
-        self.dialog.force_close()
-        GLib.timeout_add(100, self._gone, self.dialog)
+        if self._gone(self.dialog):   # not if it is closing already: libadwaita aborts the app when told twice
+            GLib.timeout_add(100, self._gone, self.dialog)
         self.w._animate_update()
         if cancel:
             self.job.cancel()

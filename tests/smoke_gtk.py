@@ -523,6 +523,13 @@ class Smoke(ui_app.App):
                     raise AssertionError("Cancel should stop the video and leave no file")
                 freed(saver, job, file)
 
+                w.save_video()
+                saver = start(video)
+                w.close()   # closes only the dialog, which is not even drawn yet
+                if w.saving or not w.get_application():
+                    raise AssertionError("closing the progress dialog should stop the video and keep the window")
+                freed(saver)
+
                 # names: nothing starts before there is one that fits
                 w.save_video()
                 saver = start(nfo)
