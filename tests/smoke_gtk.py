@@ -560,8 +560,8 @@ class Smoke(ui_app.App):
                 with mock.patch.object(ui_clip.pages, "_save", side_effect=OSError(28, "disk full")):
                     alerts[-1].emit("response", "replace")
                     wait(lambda: "disk full" in alerts[-1].get_body(), "a failed write should ask for another name")
-                if not saver.video:
-                    raise AssertionError("a failed write must not lose the video")
+                if not saver.video or dialogs.set_initial_name.call_args != mock.call(video.name):
+                    raise AssertionError("a failed write must not lose the video, nor suggest another ending")
                 answer(saver, video)
                 if video.stat().st_size < 2000:
                     raise AssertionError("the video was not written to the second name")

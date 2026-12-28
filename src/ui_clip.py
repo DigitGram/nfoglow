@@ -151,6 +151,7 @@ class SaveClip:
             chooser.set_initial_name((base if ending.lower() in VIDEOS else name) + next(iter(self.formats)))
             self.ask_again(_("Choose a name ending in {ending}.").format(ending=endings))
             return
+        chooser.set_initial_name(name)   # in case it cannot be written
         self.path, self.before = path, _stamp(path)
         if self.video:
             self.write()
