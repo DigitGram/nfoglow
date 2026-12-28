@@ -34,7 +34,7 @@ class SaveClip:
 
     def __init__(self, window):
         w = self.w = window
-        self.app, self.job = w.app, None
+        self.app, self.job, self.video = w.app, None, None   # video: the finished file until it is written
         self.formats = clip.formats()
         if not self.formats:
             w.toast(_("No video encoder found. Install the “good” plugins of GStreamer."))
@@ -84,7 +84,7 @@ class SaveClip:
     def drop(self):
         """The end: the callbacks of GTK refer back to this object, so Python never frees it; its big parts go here."""
         self.scenes.clear()
-        self.make = self.chosen = self.job = None
+        self.make = self.chosen = self.job = self.video = None
 
     def scene(self, size, speed):
         if size not in self.scenes:
@@ -105,13 +105,17 @@ class SaveClip:
 
     def ask_again(self, body):
         """Nothing was saved; the way on is another name."""
+        self.problem = body
         self.w._ask_other_name(body, self.choose, self.drop)
 
     def named(self, chooser, result):
         try:
             path = chooser.save_finish(result).get_path()
         except GLib.Error:   # cancelled
-            self.drop()
+            if self.video:   # not a reason to throw minutes of work away: back to the question
+                self.ask_again(self.problem)
+            else:
+                self.drop()
             return
         if not self.w.get_application():   # closed in the meantime
             self.drop()
@@ -130,18 +134,22 @@ class SaveClip:
                 ending=endings))
             return
         except OSError as e:
-            self.failed(e)
+            self.ask_again(_("Could not save the video: {error}").format(error=e))
             return
         if ending.lower() not in self.formats:   # the name must not promise another format than the one written
             chooser.set_initial_name(os.path.basename(base) + next(iter(self.formats)))
             self.ask_again(_("Choose a name ending in {ending}.").format(ending=endings))
             return
         self.path = path
-        self.start(ending.lower())
+        if self.video:
+            self.write()
+        else:
+            self.start(ending.lower())
 
     # ------------------------------------------------------------ the video
 
     def start(self, ending):
+        self.formats = {ending: self.formats[ending]}   # from now on the video is one of these
         self.bar = Gtk.ProgressBar(show_text=True)
         self.dialog = Adw.AlertDialog.new(_("Saving the video…"), None)
         self.dialog.set_extra_child(self.bar)
@@ -181,10 +189,14 @@ class SaveClip:
 
     def done(self, video):
         self.finish()
+        self.video = video
+        self.write()
+
+    def write(self):
         try:
-            pages._save(self.path, video)
+            pages._save(self.path, self.video)
         except OSError as e:
-            self.failed(e)
+            self.ask_again(_("Could not save the video: {error}").format(error=e))
             return
         path = self.path
         toast = Adw.Toast(title=_("Video saved"), button_label=_("Open"), timeout=8)

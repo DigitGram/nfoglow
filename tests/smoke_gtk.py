@@ -469,7 +469,7 @@ class Smoke(ui_app.App):
                     raise AssertionError(f"expected a question with {text!r}, not {alerts[-1].get_body()!r}")
                 return alerts[-1]
             def freed(saver, job=None, file=None):
-                if saver.chosen or saver.scenes or job and (job.scene or job.track or not file.closed):
+                if saver.chosen or saver.video or saver.scenes or job and (job.scene or job.track or not file.closed):
                     raise AssertionError("the pages, the music or the file of a video stay in memory")
             if not clip.formats():
                 raise AssertionError("no video encoder: is gstreamer1.0-plugins-good missing?")
@@ -536,15 +536,23 @@ class Smoke(ui_app.App):
                         raise AssertionError("the video should show the NFO it was asked for")
                 finally:
                     w.data, w.name = shown
-                # a damaged track is skipped
+                # a damaged track is skipped; a failed write is no end
                 saver.music.set_active(True)
                 saver.tracks = [str(bad), good]
                 answer(saver, video)
                 job = saver.job
                 wait(lambda: job.i > 3, "a damaged track should be skipped")
-                wait(lambda: w.saving is None, "the video did not get done")
+                with mock.patch.object(ui_clip.pages, "_save", side_effect=OSError(28, "disk full")):
+                    wait(lambda: w.saving is None, "the video did not get done")
+                    wait(lambda: alerts[-1].get_mapped(), "a failed write should ask for another name")
+                question("disk full")
+                answer(saver, None)
+                question("disk full")
+                if not saver.video:
+                    raise AssertionError("a failed write must not lose the video")
+                answer(saver, video)
                 if video.stat().st_size < 2000:
-                    raise AssertionError("the video was not written")
+                    raise AssertionError("the video was not written to the second name")
                 freed(saver)
 
                 # errors: a message, not a dialog that waits for ever
