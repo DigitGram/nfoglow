@@ -408,6 +408,13 @@ class Smoke(ui_app.App):
                 w.stop_crawl()
                 if w._awake or release.call_count != 2:
                     raise AssertionError("the screen should be free to go dark after the auto-scroll")
+                w.activate_action("win.auto-scroll", None)
+                w.activate_action("win.search", None)
+                crawling(False, "opening the search did not stop the auto-scroll")
+                w.activate_action("win.auto-scroll", None)
+                w.find("nfo")
+                crawling(False, "a match should not roll away")
+                w.search.set_search_mode(False)
                 adj.set_value(0)
             w.activate_action("win.auto-scroll", None)
         def auto_scroll_goes_on_from_where_the_wheel_went():

@@ -286,7 +286,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
             row.append(w)
         bar = Gtk.SearchBar(child=Adw.Clamp(child=row, maximum_size=520), key_capture_widget=self)
         bar.connect_entry(self.entry)
-        bar.connect("notify::search-mode-enabled", lambda b, _p: b.get_search_mode() or self.find(""))
+        bar.connect("notify::search-mode-enabled", lambda b, _p: self.stop_crawl() if b.get_search_mode() else self.find(""))
         return bar
 
     # ------------------------------------------------------------ file
@@ -949,6 +949,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
     def _show_match(self):
         p = self.page
         if p.matches:
+            self.stop_crawl()   # else the match would roll away
             self.count.set_label(f"{p.current + 1} / {len(p.matches)}")
             r, a, _b = p.matches[p.current]
             for adj, pos in ((self.scroller.get_vadjustment(), p.pady + r * p.ch),
