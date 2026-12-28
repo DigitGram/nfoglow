@@ -411,9 +411,14 @@ class Smoke(ui_app.App):
                 w.activate_action("win.auto-scroll", None)
                 w.activate_action("win.search", None)
                 crawling(False, "opening the search did not stop the auto-scroll")
-                w.activate_action("win.auto-scroll", None)
-                w.find("nfo")
-                crawling(False, "a match should not roll away")
+                w.entry.set_text("nfo")
+                for go, on, why in ((lambda: w.entry.emit("search-changed"), False, "a match should not roll away"),
+                                    (lambda: w.step(1), False, "the next match should not roll away"),
+                                    (w.reload, True, "a file that changed should not stop the auto-scroll")):
+                    w.activate_action("win.auto-scroll", None)
+                    go()
+                    crawling(on, why)
+                w.stop_crawl()
                 w.search.set_search_mode(False)
                 adj.set_value(0)
             w.activate_action("win.auto-scroll", None)

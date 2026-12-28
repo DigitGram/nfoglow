@@ -278,7 +278,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         nxt = Gtk.Button(icon_name="go-down-symbolic", tooltip_text=_("Next match (Enter)"))
         prev.connect("clicked", lambda *a: self.step(-1))
         nxt.connect("clicked", lambda *a: self.step(1))
-        self.entry.connect("search-changed", lambda *a: self.find())
+        self.entry.connect("search-changed", self._typed)
         self.entry.connect("activate", lambda *a: self.step(1))
         self.entry.connect("next-match", lambda *a: self.step(1))
         self.entry.connect("previous-match", lambda *a: self.step(-1))
@@ -966,15 +966,20 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         self.page.find(self.entry.get_text() if text is None else text)
         self._show_match()
 
+    def _typed(self, *_a):
+        self.find()
+        if self.page.matches:
+            self.stop_crawl()   # else the match would roll away
+
     def step(self, direction):
         if self.page.matches:
+            self.stop_crawl()
             self.page.current = (self.page.current + direction) % len(self.page.matches)
             self._show_match()
 
     def _show_match(self):
         p = self.page
         if p.matches:
-            self.stop_crawl()   # else the match would roll away
             self.count.set_label(f"{p.current + 1} / {len(p.matches)}")
             r, a, _b = p.matches[p.current]
             for adj, pos in ((self.scroller.get_vadjustment(), p.pady + r * p.ch),
