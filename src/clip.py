@@ -299,7 +299,7 @@ class Job:
         self.picture, self.sound = self.pipe.get_by_name("picture"), self.pipe.get_by_name("sound")
         if self.track:
             self._fade(self.pipe.get_by_name("volume"), s.seconds)
-        if s.credit:
+        if s.credit and mux == "mp4mux":   # webmmux writes the text with backslashes before spaces and brackets
             self.pipe.get_by_name("mux").add_tag_value(Gst.TagMergeMode.REPLACE, Gst.TAG_COMMENT, s.credit)
         bus = self.pipe.get_bus()
         bus.connect("message::eos", self._finished)
