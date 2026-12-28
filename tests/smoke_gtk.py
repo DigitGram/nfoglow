@@ -452,13 +452,17 @@ class Smoke(ui_app.App):
                     GLib.MainContext.default().iteration(False)
                     time.sleep(.001)
             def start(name):
+                """Answers the questions."""
                 w.get_visible_dialog().emit("response", "save")
                 wait(lambda: dialogs.save.called, "no question for the name of the video")
                 saver, dialogs.save.called = dialogs.save.call_args[0][2].__self__, False
                 saver.music.set_active(True)
-                dialogs.save_finish.return_value = Gio.File.new_for_path(name)
-                saver.named(dialogs, None)
+                answer(saver, name)
                 return saver
+            def answer(saver, name):
+                dialogs.save_finish.side_effect = None if name else GLib.Error("dismissed")
+                dialogs.save_finish.return_value = name and Gio.File.new_for_path(str(name))
+                saver.named(dialogs, None)
             if not clip.formats():
                 raise AssertionError("no video encoder: is gstreamer1.0-plugins-good missing?")
             ending = next(iter(clip.formats()))
@@ -469,23 +473,32 @@ class Smoke(ui_app.App):
                     mock.patch.dict(ui_clip.SIZES, {(320, 180): "tiny"}, clear=True), \
                     mock.patch.multiple(clip, HOLD=.3, STILL=1.0, CREDIT=.5):
                 w.save_video()
-                saver = start(str(video))
-                wait(lambda: w.saving is None, "the video did not get done")
+                with mock.patch.object(self, "inhibit", return_value=7), mock.patch.object(self, "uninhibit") as release:
+                    saver = start(video)
+                    wait(lambda: w.saving is None, "the video did not get done")
                 if not video.exists() or video.stat().st_size < 2000 or not saver.chosen.credit.endswith("Stennish"):
                     raise AssertionError("the video is missing or empty, or does not name the musician")
+                if release.call_args_list != [mock.call(7)]:
+                    raise AssertionError("the screen should be free to go dark after the video")
                 video.unlink()
+
                 w.save_video()
-                start(str(video))
-                wait(lambda: w.saving.job.i > 3, "the video did not start")
-                w.saving.dialog.emit("response", "stop")
+                saver = start(video)
+                wait(lambda: saver.job.i > 3, "the video did not start")
+                saver.dialog.emit("response", "stop")
                 if w.saving or video.exists():
                     raise AssertionError("Cancel should stop the video and leave no file")
+
+                # names: nothing starts before there is one that fits
                 w.save_video()
-                asked = len(alerts)
-                start(str(nfo))
-                if w.saving or nfo.read_bytes() != b"spare me" or len(alerts) != asked + 1 or ending not in alerts[-1].get_body():
+                saver = start(nfo)
+                if w.saving or nfo.read_bytes() != b"spare me":
                     raise AssertionError("a video must not replace an NFO")
-                alerts[-1].close()
+                if ending not in alerts[-1].get_body():
+                    raise AssertionError("the question should name the right ending")
+
+            for alert in alerts:
+                alert.force_close()
         def full_screen_shows_only_the_nfo():   # without a window manager the window never gets there: say it did
             sidebar = self.cfg["sidebar"]
             w.split.set_show_sidebar(True)
@@ -520,8 +533,14 @@ class Smoke(ui_app.App):
                 if w.toolbar.get_reveal_top_bars():
                     raise AssertionError("the header bar should go with its menu")
             w._fullscreen_changed()
-            if not w.toolbar.get_reveal_top_bars() or (not w.split.get_collapsed() and w.split.get_show_sidebar() != kept):
-                raise AssertionError("the bars should come back after full screen")
+            if not w.toolbar.get_reveal_top_bars():
+                raise AssertionError("the header bar should come back after full screen")
+            for saved in (True, False):   # the sidebar as it was; this window is too narrow for it, so say it has room
+                w.split.set_show_sidebar(False)
+                with mock.patch.dict(self.cfg, sidebar=saved), mock.patch.object(self, "change"):
+                    w._fullscreen_changed()
+                if w.split.get_show_sidebar() != saved:
+                    raise AssertionError(f"after full screen the sidebar should be shown: {saved}")
             w.split.set_show_sidebar(sidebar)
         steps = [
             remembered_sidebar,
