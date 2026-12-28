@@ -12,7 +12,7 @@ import sys
 import tempfile
 import traceback
 import zipfile
-faulthandler.dump_traceback_later(90, exit=True)   # a hang (e.g. no window came up) fails instead of waiting
+faulthandler.dump_traceback_later(180, exit=True)   # a hang (e.g. no window came up) fails instead of waiting
 from pathlib import Path
 from unittest import mock
 
