@@ -42,8 +42,10 @@
       <li xml:lang="de">Release-Ordner durchblättern, NFOs direkt aus ZIP- und ReScene-Dateien (.srr) öffnen</li>
       <li>Repairs NFOs broken by a wrong encoding</li>
       <li xml:lang="de">Repariert NFOs mit kaputter Zeichenkodierung</li>
-      <li>Clickable links and export as PNG or PDF</li>
-      <li xml:lang="de">Anklickbare Links und Export als PNG oder PDF</li>
+      <li>Full screen and auto-scroll, so the NFO rolls by like film credits</li>
+      <li xml:lang="de">Vollbild und automatisches Scrollen: Das NFO läuft durch wie ein Filmabspann</li>
+      <li>Clickable links and export as PNG, PDF or video</li>
+      <li xml:lang="de">Anklickbare Links und Export als PNG, PDF oder Video</li>
     </ul>
   </description>
   <launchable type="desktop-id">io.github.digitgram.NfoGlow.desktop</launchable>
@@ -95,6 +97,17 @@
     <color type="primary" scheme_preference="dark">#1d2340</color>
   </branding>
   <releases>
+    <release version="1.4" date="2026-12-28">
+      <description>
+        <p>Sit back and watch: NfoGlow now has a full screen mode, can scroll by itself and can save an NFO as a video.</p>
+        <ul>
+          <li>Full screen (F11) shows nothing but the NFO. Move the pointer to the top edge or press F10 to reach the menu.</li>
+          <li>Auto-scroll (F8) lets the NFO roll by like film credits, from the current position and at three speeds.</li>
+          <li>Save as video, in the export menu, makes an MP4 or WebM of the NFO with its look, its opening effect and music.</li>
+          <li>If a PNG or PDF can't be saved to a network folder, NfoGlow now tells you why.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.3.1" date="2026-12-25">
       <description>
         <p>This release fixes a few bugs:</p>
