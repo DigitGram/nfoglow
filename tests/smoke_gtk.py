@@ -507,12 +507,23 @@ class Smoke(ui_app.App):
                 if ending not in alerts[-1].get_body():
                     raise AssertionError("the question should name the right ending")
 
-                good, bad = ui_clip._tracks(self)[0], Path(out, "bad.mp3")
-                bad.write_bytes(b"junk" * 300)
+                # another NFO is opened while the questions are open: the video still shows the first
+                w.save_video()
+                shown, w.data, w.name = (w.data, w.name), b"another one", "other.nfo"
+                try:
+                    good, bad = ui_clip._tracks(self)[0], Path(out, "bad.mp3")
+                    bad.write_bytes(b"junk" * 300)
+                    w.get_visible_dialog().emit("response", "save")
+                    wait(lambda: dialogs.save.called, "no question for the name of the video")
+                    saver, dialogs.save.called = dialogs.save.call_args[0][2].__self__, False
+                    if (saver.chosen.info[0], saver.name) != (len(shown[0]), shown[1]):
+                        raise AssertionError("the video should show the NFO it was asked for")
+                finally:
+                    w.data, w.name = shown
                 # a damaged track is skipped
-                with mock.patch.object(ui_clip, "_tracks", lambda _app: [str(bad), good]):
-                    w.save_video()
-                    saver = start(video)
+                saver.music.set_active(True)
+                saver.tracks = [str(bad), good]
+                answer(saver, video)
                 job = saver.job
                 wait(lambda: job.i > 3, "a damaged track should be skipped")
                 wait(lambda: w.saving is None, "the video did not get done")

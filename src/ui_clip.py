@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 DigitGram
 """Saving the open NFO as a video: a few choices, the name of the file, and the progress with a way to stop."""
+import copy
+import functools
 import os
 import random
 
@@ -39,7 +41,14 @@ class SaveClip:
             return
         w.stop_crawl()
         self.tracks = _tracks(self.app)
-        self.scenes = {}
+        # the NFO as it is now: the window may show another one before the questions are answered
+        self.source, self.name, self.scenes = w.path, w.name, {}
+        try:
+            mtime = os.stat(w.path).st_mtime
+        except OSError:
+            mtime = None
+        self.make = functools.partial(clip.Scene, w.data, w.name, copy.deepcopy(w.cfg), text_only=w.text_only,
+                                      scroller_text=w._scroller_text(), mtime=mtime)
         sizes, speeds = list(SIZES), list(SCROLL_SPEEDS)
         self.size = Adw.ComboRow(title=_("Size"), model=Gtk.StringList.new(list(SIZES.values())))
         self.speed = Adw.ComboRow(title=_("Speed"), model=Gtk.StringList.new([_(v) for v in SCROLL_SPEEDS.values()]),
@@ -75,16 +84,11 @@ class SaveClip:
     def drop(self):
         """The end: the callbacks of GTK refer back to this object, so Python never frees it; its big parts go here."""
         self.scenes.clear()
-        self.chosen = self.job = None
+        self.make = self.chosen = self.job = None
 
     def scene(self, size, speed):
-        w = self.w
         if size not in self.scenes:
-            try:
-                mtime = os.stat(w.path).st_mtime
-            except OSError:
-                mtime = None
-            self.scenes[size] = clip.Scene(w.data, w.name, w.cfg, size, w.text_only, w._scroller_text(), mtime)
+            self.scenes[size] = self.make(size=size)
         self.chosen = self.scenes[size]
         self.chosen.rows = SCROLL_ROWS[speed]
         return self.chosen
@@ -92,8 +96,7 @@ class SaveClip:
     # ------------------------------------------------------------ the name of the file
 
     def ask_name(self):
-        self.source = self.w.path   # another file could be opened while the video is saved
-        name = os.path.splitext(self.w.name.split(" › ")[-1])[0]
+        name = os.path.splitext(self.name.split(" › ")[-1])[0]
         Gtk.FileDialog(initial_name=name + next(iter(self.formats))).save(self.w, None, self.named)
 
     def named(self, dialog, result):
