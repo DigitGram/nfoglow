@@ -526,9 +526,12 @@ class Smoke(ui_app.App):
                 w.save_video()
                 saver = start(video)
                 w.close()   # closes only the dialog, which is not even drawn yet
+                if w.saving and Adw.get_minor_version() == 5:   # ignores that, the video goes on
+                    saver.dialog.emit("response", "stop")
                 if w.saving or not w.get_application():
                     raise AssertionError("closing the progress dialog should stop the video and keep the window")
                 freed(saver)
+                wait(lambda: saver.dialog not in list(w.get_dialogs()), "the progress dialog should go away")
 
                 # names: nothing starts before there is one that fits
                 w.save_video()
