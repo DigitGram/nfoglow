@@ -497,6 +497,21 @@ class Smoke(ui_app.App):
                 if ending not in alerts[-1].get_body():
                     raise AssertionError("the question should name the right ending")
 
+                good = ui_clip._track(self)
+                # errors: a message, not a dialog that waits for ever
+                for track in (None, good):
+                    w.save_video()
+                    with mock.patch.object(w, "toast") as toast, mock.patch.object(
+                            clip.tempfile, "TemporaryFile", side_effect=OSError(28, "disk full")):
+                        w.get_visible_dialog().emit("response", "save")
+                        wait(lambda: dialogs.save.called, "no question for the name of the video")
+                        saver, dialogs.save.called = dialogs.save.call_args[0][2].__self__, False
+                        saver.music.set_active(bool(track))
+                        saver.track = track
+                        answer(saver, video)
+                        wait(lambda: w.saving is None, "an error should end the video")
+                    if not toast.called or "disk full" not in toast.call_args[0][0]:
+                        raise AssertionError(f"an error should be shown, not {toast.call_args}")
             for alert in alerts:
                 alert.force_close()
         def full_screen_shows_only_the_nfo():   # without a window manager the window never gets there: say it did

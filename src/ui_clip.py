@@ -31,12 +31,13 @@ class SaveClip:
     """One go at it, from the first question to the file."""
 
     def __init__(self, window):
-        self.w, self.app, self.job = window, window.app, None
+        w = self.w = window
+        self.app, self.job = w.app, None
         self.formats = clip.formats()
         if not self.formats:
-            window.toast(_("No video encoder found. Install the “good” plugins of GStreamer."))
+            w.toast(_("No video encoder found. Install the “good” plugins of GStreamer."))
             return
-        window.stop_crawl()
+        w.stop_crawl()
         self.track = _track(self.app)
         self.scenes = {}
         sizes, speeds = list(SIZES), list(SCROLL_SPEEDS)
@@ -69,7 +70,7 @@ class SaveClip:
         ask.set_response_appearance("save", Adw.ResponseAppearance.SUGGESTED)
         ask.set_default_response("save")
         ask.set_close_response("no")
-        ask.choose(window, None, lambda d, res: d.choose_finish(res) == "save" and self.ask_name())
+        ask.choose(w, None, lambda d, res: d.choose_finish(res) == "save" and self.ask_name())
 
     def scene(self, size, speed):
         w = self.w
@@ -83,6 +84,8 @@ class SaveClip:
         self.chosen.rows = SCROLL_ROWS[speed]
         return self.chosen
 
+    # ------------------------------------------------------------ the name of the file
+
     def ask_name(self):
         self.source = self.w.path   # another file could be opened while the video is saved
         name = os.path.splitext(self.w.name.split(" › ")[-1])[0]
@@ -91,16 +94,15 @@ class SaveClip:
     def named(self, dialog, result):
         try:
             path = dialog.save_finish(result).get_path()
-        except GLib.Error:
+        except GLib.Error:   # cancelled
             return
         if not self.w.get_application():   # closed in the meantime
             return
         ending = os.path.splitext(path)[1].lower()
         try:
             pages._check_target(path, self.source)
-            folder = os.path.dirname(os.path.realpath(path))
-            if not os.access(path if os.path.exists(path) else folder, os.W_OK):   # now, not after minutes of work
-                raise PermissionError(f"{path}: {os.strerror(13)}")
+            if not os.access(path if os.path.exists(path) else os.path.dirname(os.path.realpath(path)), os.W_OK):
+                raise PermissionError(f"{path}: {os.strerror(13)}")   # now, not after minutes of work
         except pages.WouldOverwrite:
             self.w._ask_other_name(dialog, next(iter(self.formats)), self.named)
             return
@@ -109,6 +111,8 @@ class SaveClip:
             return
         self.path = path
         self.start(ending if ending in self.formats else next(iter(self.formats)))
+
+    # ------------------------------------------------------------ the video
 
     def start(self, ending):
         self.bar = Gtk.ProgressBar(show_text=True)
@@ -142,17 +146,18 @@ class SaveClip:
         self.dialog.force_close()
         self.w._animate_update()
 
-    def done(self, data):
-        self.finish()
-        try:
-            pages._save(self.path, data)
-        except OSError as e:
-            self.failed(e)
-            return
-        toast = Adw.Toast(title=_("Video saved"), button_label=_("Open"), timeout=8)
-        toast.connect("button-clicked", lambda *_a: Gtk.FileLauncher(file=Gio.File.new_for_path(self.path)).launch(self.w, None, None))
-        self.w.toasts.add_toast(toast)
-
     def failed(self, error):
         self.finish()
         self.w.toast(_("Could not save the video: {error}").format(error=error))
+
+    def done(self, video):
+        self.finish()
+        try:
+            pages._save(self.path, video)
+        except OSError as e:
+            self.failed(e)
+            return
+        path = self.path
+        toast = Adw.Toast(title=_("Video saved"), button_label=_("Open"), timeout=8)
+        toast.connect("button-clicked", lambda *_a: Gtk.FileLauncher(file=Gio.File.new_for_path(path)).launch(self.w, None, None))
+        self.w.toasts.add_toast(toast)

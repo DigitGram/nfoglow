@@ -251,14 +251,26 @@ class Job:
     progress(0..1) after each frame, done(bytes of the file) at the end, or failed(text). After cancel(): none of them."""
 
     def __init__(self, scene, renderer, ending, track, progress, done, failed):
-        self.scene, self.renderer, self.format = scene, renderer, formats()[ending]
+        self.scene, self.renderer, self.format, self.music = scene, renderer, formats()[ending], track
         self.progress, self.done, self.failed = progress, done, failed
-        self.pipe = self.track = self._source = None
+        self.pipe = self.track = None
         self.i, self.count = 0, round(scene.seconds * FPS)
-        if track:
-            self.track = Track(track, scene.seconds, self._encode, self._fail)
-        else:
-            self._encode()
+        self._source = GLib.idle_add(self._begin)   # later, so that an error finds the caller ready for it
+
+    def _begin(self):
+        self._source = None
+        self._try(self._load if self.music else self._encode)
+        return False
+
+    def _try(self, work):
+        """An error ends the job with a message, else the progress would stand still for ever."""
+        try:
+            work()
+        except Exception as e:
+            self._fail(str(e))
+
+    def _load(self):
+        self.track = Track(self.music, self.scene.seconds, lambda: self._try(self._encode), self._fail)
 
     def _encode(self):
         mux, video, audio = self.format
@@ -273,6 +285,7 @@ class Job:
         os.makedirs(cache, exist_ok=True)
         self.file = tempfile.TemporaryFile(dir=cache)   # has no name, so nothing is left behind, whatever happens
         self.pipe = Gst.parse_launch(line)
+        self.pipe.get_bus().add_signal_watch()
         self.pipe.get_by_name("file").set_property("fd", self.file.fileno())
         self.picture, self.sound = self.pipe.get_by_name("picture"), self.pipe.get_by_name("sound")
         if self.track:
@@ -280,7 +293,6 @@ class Job:
         if s.credit:
             self.pipe.get_by_name("mux").add_tag_value(Gst.TagMergeMode.REPLACE, Gst.TAG_COMMENT, s.credit)
         bus = self.pipe.get_bus()
-        bus.add_signal_watch()
         bus.connect("message::eos", self._finished)
         bus.connect("message::error", lambda _b, msg: self._fail(msg.parse_error()[0].message))
         self.pipe.set_state(Gst.State.PLAYING)
@@ -311,7 +323,7 @@ class Job:
         t = self.i / FPS
         try:
             picture = s.draw(self.renderer, t, self.track.level(t) if self.track else None)
-        except Exception as e:   # else the progress would stand still for ever
+        except Exception as e:
             self._fail(str(e))
             return False
         loader = Gdk.TextureDownloader.new(picture)
