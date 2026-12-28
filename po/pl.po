@@ -880,11 +880,11 @@ msgid "Esc"
 msgstr "Esc"
 
 #: src/ui_common.py
-msgid "Stop the auto-scroll, leave full screen"
+msgid "Stop auto-scroll, leave full screen"
 msgstr "Zatrzymanie automatycznego przewijania, wyjście z pełnego ekranu"
 
 #: src/ui_window.py
-msgid "F11 or Esc leaves full screen"
+msgid "Press F11 or Esc to leave full screen"
 msgstr "F11 lub Esc kończy tryb pełnoekranowy"
 
 #: src/ui_window.py
@@ -932,7 +932,7 @@ msgid "Could not save the video: {error}"
 msgstr "Nie udało się zapisać wideo: {error}"
 
 #: src/ui_clip.py
-msgid "No video encoder found. Install the “good” plugins of GStreamer."
+msgid "No video encoder found. Install GStreamer’s “good” plugins."
 msgstr "Nie znaleziono kodera wideo. Zainstaluj wtyczki „good” GStreamera."
 
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits

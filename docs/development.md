@@ -24,7 +24,7 @@ Everything is in `src/`:
 | `gpu.py` | The same page for the window, put together by the graphics card |
 | `overlays.py` | What lies over the window: scanlines, the live CRT, the sine scroller and the tape loader and DOS boot |
 | `music.py` | The music player (GStreamer, loaded only when music is on) |
-| `clip.py` | An NFO as a video: draws every frame and encodes it with GStreamer |
+| `clip.py` | Video export: draws every frame and encodes it with GStreamer |
 | `i18n.py` | Translations from `po/*.po` |
 | `ui_app.py` | The application: actions, settings changes, styles, random look |
 | `ui_window.py` | A window: loading, browsing, search, zoom, the animation clock |

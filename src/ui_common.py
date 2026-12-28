@@ -108,7 +108,7 @@ SHORTCUTS = (
                      ((CTRL, "Q"), N_("Quit")))),
     (N_("View"), (((CTRL, "T"), N_("Art or text only")), (("F9",), N_("Effects sidebar")),
                   (("F11",), N_("Full screen")), (("F8",), N_("Auto-scroll")),
-                  ((N_("Esc"),), N_("Stop the auto-scroll, leave full screen")),
+                  ((N_("Esc"),), N_("Stop auto-scroll, leave full screen")),
                   ((CTRL, "Z"), N_("Undo the last change to the look")), ((CTRL, "M"), N_("Music on or off")),
                   ((CTRL, "+"), N_("Zoom in")), ((CTRL, "−"), N_("Zoom out")), ((CTRL, "0"), N_("Default zoom")),
                   ((CTRL, N_("Mouse wheel")), N_("Zoom")), (("F5",), N_("Reload")))),

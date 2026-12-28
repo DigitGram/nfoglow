@@ -863,7 +863,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         self.toolbar.set_reveal_top_bars(not on)
         if on:
             self.split.set_show_sidebar(False)
-            self.toast(_("F11 or Esc leaves full screen"), 3)
+            self.toast(_("Press F11 or Esc to leave full screen"), 3)
         elif not self.split.get_show_sidebar():   # opened in full screen, it stays: its Keep button may be needed
             self.split.set_show_sidebar(self.cfg["sidebar"])
         self._show_pointer()

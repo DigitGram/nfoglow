@@ -89,8 +89,8 @@ Description: NFO and ANSI art viewer with exact pixels, glow and chiptunes
  NfoGlow shows .nfo, .diz and .ans files the way the scene meant it: block
  graphics as exact pixels without seams, optional glow, CRT and demoscene
  effects, CP437 and other encodings, SAUCE, files inside ZIP and .srr, and
- export to PNG or PDF. Music (chiptunes or your own tracker files) is
- optional and needs GStreamer.
+ export to PNG, PDF or video. Music (chiptunes or your own tracker files)
+ and video export are optional and need GStreamer.
 CONTROL
 
 # refresh the desktop caches and compile the bytecode (a user cannot write next to the program)

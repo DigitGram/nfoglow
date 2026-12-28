@@ -1039,11 +1039,11 @@ msgid "Esc"
 msgstr "Esc"
 
 #: src/ui_common.py
-msgid "Stop the auto-scroll, leave full screen"
+msgid "Stop auto-scroll, leave full screen"
 msgstr "Automatisches Scrollen anhalten, Vollbild beenden"
 
 #: src/ui_window.py
-msgid "F11 or Esc leaves full screen"
+msgid "Press F11 or Esc to leave full screen"
 msgstr "F11 oder Esc beendet das Vollbild"
 
 #: src/ui_window.py
@@ -1060,7 +1060,7 @@ msgstr "Als Video speichern"
 
 #: src/ui_clip.py
 msgid "The NFO with its look and its opening effect, rolling by like film credits."
-msgstr "Das NFO mit seinem Aussehen und dem Effekt beim Öffnen, es läuft durch wie ein Filmabspann."
+msgstr "Das NFO mit seinem Aussehen und dem Effekt beim Öffnen, das wie ein Filmabspann durchläuft."
 
 #: src/ui_clip.py
 msgid "Size"
@@ -1091,7 +1091,7 @@ msgid "Could not save the video: {error}"
 msgstr "Das Video konnte nicht gespeichert werden: {error}"
 
 #: src/ui_clip.py
-msgid "No video encoder found. Install the “good” plugins of GStreamer."
+msgid "No video encoder found. Install GStreamer’s “good” plugins."
 msgstr "Kein Video-Encoder gefunden. Installiere die „good“-Plugins von GStreamer."
 
 #. TRANSLATORS: put your name here, one translator per line, for example "Jane Doe <jane@example.org>"; it shows under Credits

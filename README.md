@@ -83,7 +83,7 @@ NfoGlow paints them as exact pixels, optionally with a soft glow, and keeps the 
   - Debian/Ubuntu: `sudo apt install python3-gi python3-gi-cairo gir1.2-adw-1`
   - Fedora: `sudo dnf install python3-gobject libadwaita`
   - Arch: `sudo pacman -S python-gobject python-cairo libadwaita`
-- Optional, for music and videos: GStreamer with its Python bindings (Debian/Ubuntu: `gir1.2-gstreamer-1.0 gstreamer1.0-plugins-good`; the tracker formats MOD, XM, S3M and IT need the openmpt plugin from `gstreamer1.0-plugins-bad`). It also saves the videos: as MP4 if there is an H.264 encoder (`gstreamer1.0-plugins-ugly` or `-bad` and `gstreamer1.0-libav`), else as WebM. Without GStreamer NfoGlow works, just without music and videos.
+- Optional, for music and videos: GStreamer with its Python bindings (Debian/Ubuntu: `gir1.2-gstreamer-1.0 gstreamer1.0-plugins-good`; the tracker formats MOD, XM, S3M and IT need the openmpt plugin from `gstreamer1.0-plugins-bad`). It is also used to save videos: as MP4 if H.264 and AAC encoders are installed (`gstreamer1.0-plugins-bad` has both), otherwise as WebM. NfoGlow works without GStreamer, just without music and video export.
 
 Older systems are not supported; the installer stops with an install hint.
 
@@ -207,8 +207,8 @@ that also clears the list.
 | Ctrl+T | Art or text only |
 | F9 | Effects sidebar |
 | F11 | Full screen |
-| F8 | Auto-scroll, stopped by any key or a click |
-| Esc | Stop the auto-scroll, leave full screen |
+| F8 | Auto-scroll (Space, Esc or a click stops it) |
+| Esc | Stop auto-scroll, leave full screen |
 | Ctrl+Z | Undo the last change to the look |
 | Ctrl+M | Music on or off |
 | Ctrl+C, Ctrl+A | Copy (the selection, or everything), select all |

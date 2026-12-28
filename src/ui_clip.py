@@ -46,7 +46,7 @@ class SaveClip:
         self.app, self.job, self.video = w.app, None, None   # video: the finished file until it is written
         self.formats = clip.formats()
         if not self.formats:
-            w.toast(_("No video encoder found. Install the “good” plugins of GStreamer."))
+            w.toast(_("No video encoder found. Install GStreamer’s “good” plugins."))
             return
         w.stop_crawl()
         self.tracks = _tracks(self.app)

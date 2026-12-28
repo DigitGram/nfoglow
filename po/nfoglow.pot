@@ -92,7 +92,7 @@ msgid "Saving the video…"
 msgstr ""
 
 #: src/ui_clip.py
-msgid "No video encoder found. Install the “good” plugins of GStreamer."
+msgid "No video encoder found. Install GStreamer’s “good” plugins."
 msgstr ""
 
 #: src/ui_clip.py
@@ -436,7 +436,7 @@ msgid "Auto-scroll"
 msgstr ""
 
 #: src/ui_common.py
-msgid "Stop the auto-scroll, leave full screen"
+msgid "Stop auto-scroll, leave full screen"
 msgstr ""
 
 #: src/ui_common.py
@@ -1156,7 +1156,7 @@ msgid "The clipboard holds no NfoGlow look code"
 msgstr ""
 
 #: src/ui_window.py
-msgid "F11 or Esc leaves full screen"
+msgid "Press F11 or Esc to leave full screen"
 msgstr ""
 
 #: src/ui_window.py
