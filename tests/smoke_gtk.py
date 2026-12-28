@@ -71,6 +71,12 @@ class Smoke(ui_app.App):
             if copy.read_bytes() != before or len(alerts) != asked + 1 or Path(out, "saved.png").read_bytes()[1:4] != b"PNG":
                 raise AssertionError("the save dialog replaced the open NFO or did not save")
             w.load(DEMO)
+        def a_picture_needs_a_folder_on_this_computer():
+            remote = mock.Mock(**{"save_finish.return_value.get_path.return_value": None})   # e.g. an sftp:// folder
+            w._saved(remote, None)
+            if alerts[-1].get_body() != _("NfoGlow cannot write to this location. Choose a folder on this computer."):
+                raise AssertionError("a place without a path should be explained")
+            alerts[-1].force_close()
         def another_name_opens_the_save_dialog_again():
             if save_dialog.save.call_count != 1:
                 raise AssertionError("\"Choose another name\" did not open the save dialog again")
@@ -750,6 +756,7 @@ class Smoke(ui_app.App):
             export_spares_the_open_file,
             lambda: alerts[-1].emit("response", "again"),
             another_name_opens_the_save_dialog_again,
+            a_picture_needs_a_folder_on_this_computer,
             lambda: (w.page.export(f"{out}/a.png"), w.page.export(f"{out}/a.pdf")),
             lambda: self.preferences(),
             every_choice_has_its_gear,

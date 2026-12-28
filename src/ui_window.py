@@ -535,6 +535,11 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
             return
         if not self.get_application():   # closed in the meantime: the page is empty
             return
+        def again():
+            dialog.save(self, None, self._saved)
+        if path is None:   # a network folder
+            self._ask_other_name(_("NfoGlow cannot write to this location. Choose a folder on this computer."), again)
+            return
         try:
             self.page.export(path, self.path)
         except TooBig:
@@ -542,7 +547,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         except WouldOverwrite:
             self._ask_other_name(
                 _("An export cannot replace NFO, text or archive files. Choose a name ending in {ending}.").format(ending=".png / .pdf"),
-                lambda: dialog.save(self, None, self._saved))
+                again)
         except Exception as e:   # cairo raises its own error types
             self.toast(_("Could not save the image: {error}").format(error=e))
 
