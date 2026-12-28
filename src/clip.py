@@ -182,9 +182,9 @@ class Track:
     built-in one goes round its loop, as in the player."""
 
     def __init__(self, path, seconds, ready, failed):
-        self.ready, self.failed = ready, failed
+        self.ready, self.failed, self.name = ready, failed, os.path.basename(path)
         self.builtin = os.path.dirname(path) == music.BUILTIN
-        self.grid = music.grids().get(os.path.basename(path)) if self.builtin else None
+        self.grid = music.grids().get(self.name) if self.builtin else None
         self.most = math.ceil(min(seconds, music.LOOP_END) if self.builtin else seconds) * RATE * SAMPLE
         self.pcm, self.beat, self.levels = bytearray(), music.Beat(), []
         self.pipe = Gst.parse_launch(f"filesrc name=file ! decodebin ! audioconvert ! audioresample ! {RAW} "
@@ -213,14 +213,14 @@ class Track:
     def _end(self, _bus, msg):
         self.stop()
         if msg.type == Gst.MessageType.ERROR and not self.pcm:   # a damaged end is no reason to give up
-            self.failed(msg.parse_error()[0].message)
+            self.failed(f"{self.name}: {msg.parse_error()[0].message}")
             return
         self.end = len(self.pcm) // SAMPLE
         self.loop = int(music.INTRO * RATE) if self.builtin and self.end > music.INTRO * RATE else 0
         if self.end:
             self.ready()
         else:
-            self.failed("no sound in the music file")
+            self.failed(f"{self.name}: no sound")
 
     def stop(self):
         if self.pipe:
@@ -250,10 +250,11 @@ class Track:
 
 class Job:
     """Saves one video, a frame at a time while the main loop has nothing else to do, so the window stays alive.
-    progress(0..1) after each frame, done(bytes of the file) at the end, or failed(text). After cancel(): none of them."""
+    progress(0..1) after each frame, done(bytes of the file) at the end, or failed(text). After cancel(): none of them.
+    tracks: the music, the first file that can be played; empty for a silent video."""
 
-    def __init__(self, scene, renderer, ending, track, progress, done, failed):
-        self.scene, self.renderer, self.format, self.music = scene, renderer, formats()[ending], track
+    def __init__(self, scene, renderer, ending, tracks, progress, done, failed):
+        self.scene, self.renderer, self.format, self.tracks = scene, renderer, formats()[ending], list(tracks)
         self.progress, self.done, self.failed = progress, done, failed
         self.pipe = self.track = self.file = None
         self.i, self.count = 0, round(scene.seconds * FPS)
@@ -261,7 +262,7 @@ class Job:
 
     def _begin(self):
         self._source = None
-        self._try(self._load if self.music else self._encode)
+        self._try(self._next_track if self.tracks else self._encode)
         return False
 
     def _try(self, work):
@@ -271,12 +272,18 @@ class Job:
         except Exception as e:
             self._fail(str(e))
 
-    def _load(self):
-        self.track = Track(self.music, self.scene.seconds, lambda: self._try(self._encode), self._fail)
+    def _next_track(self, error=None):
+        """A file that cannot be played is skipped, as in the player."""
+        if not self.tracks:
+            raise RuntimeError(error)
+        self.track = Track(self.tracks.pop(0), self.scene.seconds, lambda: self._try(self._encode),
+                           lambda text: self._try(lambda: self._next_track(text)))
 
     def _encode(self):
         mux, video, audio = self.format
         s = self.scene
+        if not (self.track and self.track.builtin):
+            s.credit = ""
         line = (f"{mux} name=mux ! fdsink name=file sync=false "
                 f"appsrc name=picture format=time caps=video/x-raw,format=BGRx,width={s.w},height={s.h},framerate={FPS}/1 "
                 f"! videoconvert n-threads=2 ! video/x-raw,format=I420,colorimetry=bt709 ! {video} ! queue ! mux. ")

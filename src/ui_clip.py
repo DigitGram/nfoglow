@@ -18,13 +18,13 @@ from ui_common import SCROLL_ROWS, SCROLL_SPEEDS  # noqa: E402
 SIZES = {(1920, 1080): "1920 × 1080", (1280, 720): "1280 × 720"}
 
 
-def _track(app):
-    """The track that plays now, else one from the user's folder or of the built-in ones; None without any."""
-    if app.player and app.player.playing and app.player._current:
-        return app.player._current
-    files = music.tracks(app.cfg["music_dir"]) if app.cfg["music_dir"] else []
-    files = files or music.tracks(music.BUILTIN)
-    return (random.choice(files) if app.cfg["music_shuffle"] else files[0]) if files else None
+def _tracks(app):
+    """The music for the video, best first: what plays now, then the user's folder or the built-in tracks."""
+    files = (music.tracks(app.cfg["music_dir"]) if app.cfg["music_dir"] else []) or music.tracks(music.BUILTIN)
+    if app.cfg["music_shuffle"]:
+        random.shuffle(files)
+    now = app.player._current if app.player and app.player.playing else None
+    return [now, *(f for f in files if f != now)] if now else files
 
 
 class SaveClip:
@@ -38,16 +38,16 @@ class SaveClip:
             w.toast(_("No video encoder found. Install the “good” plugins of GStreamer."))
             return
         w.stop_crawl()
-        self.track = _track(self.app)
+        self.tracks = _tracks(self.app)
         self.scenes = {}
         sizes, speeds = list(SIZES), list(SCROLL_SPEEDS)
         self.size = Adw.ComboRow(title=_("Size"), model=Gtk.StringList.new(list(SIZES.values())))
         self.speed = Adw.ComboRow(title=_("Speed"), model=Gtk.StringList.new([_(v) for v in SCROLL_SPEEDS.values()]),
                                   selected=speeds.index(self.app.cfg["scroll_speed"]))
-        by_us = self.track and os.path.dirname(self.track) == music.BUILTIN
-        self.music = Adw.SwitchRow(title=_("Music"), active=bool(self.track) and self.app.cfg["music"], sensitive=bool(self.track),
-                                   use_markup=False, subtitle="Stennish" if by_us else os.path.basename(self.track or ""))
-        self.credit = f"{_('Music (CC BY 4.0)')}: Stennish" if by_us else ""
+        first = self.tracks[0] if self.tracks else ""
+        self.music = Adw.SwitchRow(title=_("Music"), active=bool(first) and self.app.cfg["music"], sensitive=bool(first),
+                                   use_markup=False,
+                                   subtitle="Stennish" if os.path.dirname(first) == music.BUILTIN else os.path.basename(first))
         self.length = Gtk.Label(css_classes=["numeric", "dim-label"])
         length = Adw.ActionRow(title=_("Length"))
         length.add_suffix(self.length)
@@ -133,9 +133,9 @@ class SaveClip:
                                       _("Saving the video…"))
         self.w.saving = self   # the window behind stands still and leaves the graphics card to the video
         self.w._animate_update()
-        track = self.track if self.music.get_active() else None
-        self.chosen.credit = self.credit if track else ""
-        self.job = clip.Job(self.chosen, self.w.get_renderer(), ending, track, self.progress, self.done, self.failed)
+        self.chosen.credit = f"{_('Music (CC BY 4.0)')}: Stennish"   # shown only with a built-in track
+        self.job = clip.Job(self.chosen, self.w.get_renderer(), ending, self.tracks if self.music.get_active() else [],
+                            self.progress, self.done, self.failed)
 
     def progress(self, part):
         self.bar.set_fraction(part)

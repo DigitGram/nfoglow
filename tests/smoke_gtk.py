@@ -507,20 +507,32 @@ class Smoke(ui_app.App):
                 if ending not in alerts[-1].get_body():
                     raise AssertionError("the question should name the right ending")
 
-                good = ui_clip._track(self)
+                good, bad = ui_clip._tracks(self)[0], Path(out, "bad.mp3")
+                bad.write_bytes(b"junk" * 300)
+                # a damaged track is skipped
+                with mock.patch.object(ui_clip, "_tracks", lambda _app: [str(bad), good]):
+                    w.save_video()
+                    saver = start(video)
+                job = saver.job
+                wait(lambda: job.i > 3, "a damaged track should be skipped")
+                wait(lambda: w.saving is None, "the video did not get done")
+                if video.stat().st_size < 2000:
+                    raise AssertionError("the video was not written")
+                freed(saver)
+
                 # errors: a message, not a dialog that waits for ever
-                for track in (None, good):
+                for tracks, broken in (([str(bad)], None), ([], "TemporaryFile"), ([good], "TemporaryFile")):
                     w.save_video()
                     with mock.patch.object(w, "toast") as toast, mock.patch.object(
-                            clip.tempfile, "TemporaryFile", side_effect=OSError(28, "disk full")):
+                            clip.tempfile, broken or "gettempdir", side_effect=OSError(28, "disk full")):
                         w.get_visible_dialog().emit("response", "save")
                         wait(lambda: dialogs.save.called, "no question for the name of the video")
                         saver, dialogs.save.called = dialogs.save.call_args[0][2].__self__, False
-                        saver.music.set_active(bool(track))
-                        saver.track = track
+                        saver.music.set_active(bool(tracks))
+                        saver.tracks = tracks
                         answer(saver, video)
                         wait(lambda: w.saving is None, "an error should end the video")
-                    if not toast.called or "disk full" not in toast.call_args[0][0]:
+                    if not toast.called or ("disk full" if broken else bad.name) not in toast.call_args[0][0]:
                         raise AssertionError(f"an error should be shown, not {toast.call_args}")
                     freed(saver)
             for alert in alerts:
