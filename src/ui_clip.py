@@ -97,30 +97,44 @@ class SaveClip:
 
     def ask_name(self):
         name = os.path.splitext(self.name.split(" › ")[-1])[0]
-        Gtk.FileDialog(initial_name=name + next(iter(self.formats))).save(self.w, None, self.named)
+        self.chooser = Gtk.FileDialog(initial_name=name + next(iter(self.formats)))
+        self.choose()
 
-    def named(self, dialog, result):
+    def choose(self):
+        self.chooser.save(self.w, None, self.named)
+
+    def ask_again(self, body):
+        """Nothing was saved; the way on is another name."""
+        self.w._ask_other_name(body, self.choose, self.drop)
+
+    def named(self, chooser, result):
         try:
-            path = dialog.save_finish(result).get_path()
+            path = chooser.save_finish(result).get_path()
         except GLib.Error:   # cancelled
             self.drop()
             return
         if not self.w.get_application():   # closed in the meantime
             self.drop()
             return
-        ending = os.path.splitext(path)[1].lower()
+        base, ending = os.path.splitext(path)
+        endings = " / ".join(self.formats)
         try:
             pages._check_target(path, self.source)
             if not os.access(path if os.path.exists(path) else os.path.dirname(os.path.realpath(path)), os.W_OK):
                 raise PermissionError(f"{path}: {os.strerror(13)}")   # now, not after minutes of work
         except pages.WouldOverwrite:
-            self.w._ask_other_name(dialog, next(iter(self.formats)), self.named)
+            self.ask_again(_("An export cannot replace NFO, text or archive files. Choose a name ending in {ending}.").format(
+                ending=endings))
             return
         except OSError as e:
             self.failed(e)
             return
+        if ending.lower() not in self.formats:   # the name must not promise another format than the one written
+            chooser.set_initial_name(os.path.basename(base) + next(iter(self.formats)))
+            self.ask_again(_("Choose a name ending in {ending}.").format(ending=endings))
+            return
         self.path = path
-        self.start(ending if ending in self.formats else next(iter(self.formats)))
+        self.start(ending.lower())
 
     # ------------------------------------------------------------ the video
 

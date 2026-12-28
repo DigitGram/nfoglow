@@ -939,3 +939,7 @@ msgstr "Не знайдено відеокодера. Установіть пл�
 #: src/about_info.py:86
 msgid "translator-credits"
 msgstr ""
+
+#: src/ui_clip.py
+msgid "Choose a name ending in {ending}."
+msgstr "Виберіть назву, що закінчується на {ending}."

@@ -939,3 +939,7 @@ msgstr "Aucun encodeur vidéo trouvé. Installez les greffons « good » de GStr
 #: src/about_info.py:86
 msgid "translator-credits"
 msgstr ""
+
+#: src/ui_clip.py
+msgid "Choose a name ending in {ending}."
+msgstr "Choisissez un nom se terminant par {ending}."

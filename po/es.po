@@ -939,3 +939,7 @@ msgstr "No se encontró ningún codificador de vídeo. Instala los complementos 
 #: src/about_info.py:86
 msgid "translator-credits"
 msgstr ""
+
+#: src/ui_clip.py
+msgid "Choose a name ending in {ending}."
+msgstr "Elige un nombre que termine en {ending}."

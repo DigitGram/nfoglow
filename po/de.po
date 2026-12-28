@@ -1098,3 +1098,7 @@ msgstr "Kein Video-Encoder gefunden. Installiere die „good“-Plugins von GStr
 #: src/about_info.py:86
 msgid "translator-credits"
 msgstr ""
+
+#: src/ui_clip.py
+msgid "Choose a name ending in {ending}."
+msgstr "Wähle einen Namen mit der Endung {ending}."

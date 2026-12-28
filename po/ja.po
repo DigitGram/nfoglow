@@ -939,3 +939,7 @@ msgstr "動画エンコーダーが見つかりません。GStreamer の「good�
 #: src/about_info.py:86
 msgid "translator-credits"
 msgstr ""
+
+#: src/ui_clip.py
+msgid "Choose a name ending in {ending}."
+msgstr "{ending} で終わる名前を選んでください。"

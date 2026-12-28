@@ -463,6 +463,11 @@ class Smoke(ui_app.App):
                 dialogs.save_finish.side_effect = None if name else GLib.Error("dismissed")
                 dialogs.save_finish.return_value = name and Gio.File.new_for_path(str(name))
                 saver.named(dialogs, None)
+            def question(text):
+                """The dialog that asks for another name, with this text."""
+                if not alerts[-1].get_mapped() or text not in alerts[-1].get_body():
+                    raise AssertionError(f"expected a question with {text!r}, not {alerts[-1].get_body()!r}")
+                return alerts[-1]
             def freed(saver, job=None, file=None):
                 if saver.chosen or saver.scenes or job and (job.scene or job.track or not file.closed):
                     raise AssertionError("the pages, the music or the file of a video stay in memory")
@@ -504,8 +509,14 @@ class Smoke(ui_app.App):
                 saver = start(nfo)
                 if w.saving or nfo.read_bytes() != b"spare me":
                     raise AssertionError("a video must not replace an NFO")
-                if ending not in alerts[-1].get_body():
-                    raise AssertionError("the question should name the right ending")
+                question(ending)
+                for name in ("clip", "clip.mkv", "clip.png"):
+                    answer(saver, Path(out, name))
+                    if w.saving or Path(out, name).exists():
+                        raise AssertionError(f"{name} does not say what is in the file")
+                    question(ending)
+                answer(saver, None)
+                freed(saver)
 
                 # another NFO is opened while the questions are open: the video still shows the first
                 w.save_video()

@@ -540,7 +540,9 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         except TooBig:
             self.toast(_("This NFO is too long for a PNG. Save it as a PDF instead."))
         except WouldOverwrite:
-            self._ask_other_name(dialog, ".png / .pdf", self._saved)
+            self._ask_other_name(
+                _("An export cannot replace NFO, text or archive files. Choose a name ending in {ending}.").format(ending=".png / .pdf"),
+                lambda: dialog.save(self, None, self._saved))
         except Exception as e:   # cairo raises its own error types
             self.toast(_("Could not save the image: {error}").format(error=e))
 
@@ -548,16 +550,15 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
         import ui_clip   # imported late: nothing of it is needed until a video is asked for
         ui_clip.SaveClip(self)
 
-    def _ask_other_name(self, save, ending, saved):
+    def _ask_other_name(self, body, again, cancelled=lambda: None):
         """A dialog, not a toast: nothing was saved, and the way on is another name."""
-        alert = Adw.AlertDialog.new(_("Not saved"), _(
-            "An export cannot replace NFO, text or archive files. Choose a name ending in {ending}.").format(ending=ending))
+        alert = Adw.AlertDialog.new(_("Not saved"), body)
         alert.add_response("no", _("Cancel"))
         alert.add_response("again", _("Choose another name"))
         alert.set_response_appearance("again", Adw.ResponseAppearance.SUGGESTED)
         alert.set_default_response("again")
         alert.set_close_response("no")
-        alert.choose(self, None, lambda a, res: a.choose_finish(res) == "again" and save.save(self, None, saved))
+        alert.choose(self, None, lambda a, res: again() if a.choose_finish(res) == "again" else cancelled())
 
     # ------------------------------------------------------------ view
 

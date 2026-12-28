@@ -939,3 +939,7 @@ msgstr "未找到视频编码器。请安装 GStreamer 的“good”插件。"
 #: src/about_info.py:86
 msgid "translator-credits"
 msgstr ""
+
+#: src/ui_clip.py
+msgid "Choose a name ending in {ending}."
+msgstr "请选择以 {ending} 结尾的名称。"

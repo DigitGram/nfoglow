@@ -123,6 +123,14 @@ msgstr ""
 msgid "Could not save the video: {error}"
 msgstr ""
 
+#: src/ui_clip.py
+msgid "Choose a name ending in {ending}."
+msgstr ""
+
+#: src/ui_clip.py
+msgid "An export cannot replace NFO, text or archive files. Choose a name ending in {ending}."
+msgstr ""
+
 #: src/ui_common.py
 msgid "Ctrl"
 msgstr ""
@@ -1157,10 +1165,6 @@ msgstr ""
 
 #: src/ui_window.py
 msgid "This NFO is too long for a PNG. Save it as a PDF instead."
-msgstr ""
-
-#: src/ui_window.py
-msgid "An export cannot replace NFO, text or archive files. Choose a name ending in {ending}."
 msgstr ""
 
 #: src/ui_window.py
