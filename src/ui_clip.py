@@ -119,6 +119,9 @@ class SaveClip:
         self.w._ask_other_name(body, self.choose, replace, self.drop)
 
     def named(self, chooser, result):
+        if not self.w.get_application():   # closed in the meantime
+            self.drop()
+            return
         try:
             path = chooser.save_finish(result).get_path()
         except GLib.Error:   # cancelled
@@ -126,9 +129,6 @@ class SaveClip:
                 self.ask_again(*self.problem)
             else:
                 self.drop()
-            return
-        if not self.w.get_application():   # closed in the meantime
-            self.drop()
             return
         if path is None:   # a network folder
             self.ask_again(_("NfoGlow cannot write to this location. Choose a folder on this computer."))

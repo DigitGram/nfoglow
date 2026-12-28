@@ -527,8 +527,12 @@ class Smoke(ui_app.App):
                 saver.named(dialogs, None)
                 if w.saving:
                     raise AssertionError("a file without a path cannot be written")
-                answer(saver, None)
+                saver.video, asked = b"a finished one", len(alerts)
+                with mock.patch.object(ui_app.Window, "get_application", lambda _w: None):   # its window was closed
+                    answer(saver, None)
                 freed(saver)
+                if len(alerts) != asked:
+                    raise AssertionError("a closed window cannot ask")
 
                 # another NFO is opened while the questions are open: the video still shows the first
                 w.save_video()
