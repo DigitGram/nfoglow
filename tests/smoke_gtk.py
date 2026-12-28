@@ -463,6 +463,9 @@ class Smoke(ui_app.App):
                 dialogs.save_finish.side_effect = None if name else GLib.Error("dismissed")
                 dialogs.save_finish.return_value = name and Gio.File.new_for_path(str(name))
                 saver.named(dialogs, None)
+            def freed(saver, job=None, file=None):
+                if saver.chosen or saver.scenes or job and (job.scene or job.track or not file.closed):
+                    raise AssertionError("the pages, the music or the file of a video stay in memory")
             if not clip.formats():
                 raise AssertionError("no video encoder: is gstreamer1.0-plugins-good missing?")
             ending = next(iter(clip.formats()))
@@ -475,19 +478,26 @@ class Smoke(ui_app.App):
                 w.save_video()
                 with mock.patch.object(self, "inhibit", return_value=7), mock.patch.object(self, "uninhibit") as release:
                     saver = start(video)
+                    job, scene = saver.job, saver.chosen
+                    wait(lambda: job.file, "the video did not start")
+                    file = job.file
                     wait(lambda: w.saving is None, "the video did not get done")
-                if not video.exists() or video.stat().st_size < 2000 or not saver.chosen.credit.endswith("Stennish"):
+                if not video.exists() or video.stat().st_size < 2000 or not scene.credit.endswith("Stennish"):
                     raise AssertionError("the video is missing or empty, or does not name the musician")
                 if release.call_args_list != [mock.call(7)]:
                     raise AssertionError("the screen should be free to go dark after the video")
+                freed(saver, job, file)
                 video.unlink()
 
                 w.save_video()
                 saver = start(video)
-                wait(lambda: saver.job.i > 3, "the video did not start")
+                job = saver.job
+                wait(lambda: job.i > 3, "the video did not start")
+                file = job.file
                 saver.dialog.emit("response", "stop")
                 if w.saving or video.exists():
                     raise AssertionError("Cancel should stop the video and leave no file")
+                freed(saver, job, file)
 
                 # names: nothing starts before there is one that fits
                 w.save_video()
@@ -512,6 +522,7 @@ class Smoke(ui_app.App):
                         wait(lambda: w.saving is None, "an error should end the video")
                     if not toast.called or "disk full" not in toast.call_args[0][0]:
                         raise AssertionError(f"an error should be shown, not {toast.call_args}")
+                    freed(saver)
             for alert in alerts:
                 alert.force_close()
         def full_screen_shows_only_the_nfo():   # without a window manager the window never gets there: say it did

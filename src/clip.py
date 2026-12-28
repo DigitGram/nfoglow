@@ -223,8 +223,10 @@ class Track:
             self.failed("no sound in the music file")
 
     def stop(self):
-        self.pipe.get_bus().remove_signal_watch()
-        self.pipe.set_state(Gst.State.NULL)
+        if self.pipe:
+            self.pipe.get_bus().remove_signal_watch()
+            self.pipe.set_state(Gst.State.NULL)
+            self.pipe = None   # it refers back to the track: Python would never free the music
 
     def _at(self, sample):
         """Where in the track this sample of the video comes from."""
@@ -253,7 +255,7 @@ class Job:
     def __init__(self, scene, renderer, ending, track, progress, done, failed):
         self.scene, self.renderer, self.format, self.music = scene, renderer, formats()[ending], track
         self.progress, self.done, self.failed = progress, done, failed
-        self.pipe = self.track = None
+        self.pipe = self.track = self.file = None
         self.i, self.count = 0, round(scene.seconds * FPS)
         self._source = GLib.idle_add(self._begin)   # later, so that an error finds the caller ready for it
 
@@ -338,10 +340,10 @@ class Job:
         return False
 
     def _finished(self, *_a):
-        self._stop()
         self.file.seek(0)
-        self.done(self.file.read())
-        self.file.close()
+        data = self.file.read()
+        self._stop()
+        self.done(data)
 
     def _fail(self, text):
         self._stop()
@@ -354,9 +356,12 @@ class Job:
         if self.pipe:
             self.pipe.get_bus().remove_signal_watch()
             self.pipe.set_state(Gst.State.NULL)
-            self.pipe = None
+        if self.track:
+            self.track.stop()
+        if self.file:
+            self.file.close()
+        # GStreamer's callbacks refer back to the job, so Python never frees it: its pages, music and file go here
+        self.pipe = self.picture = self.sound = self.track = self.file = self.scene = self.renderer = None
 
     def cancel(self):
-        if self.track and not self.pipe:
-            self.track.stop()
         self._stop()

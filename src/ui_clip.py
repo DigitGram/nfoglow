@@ -70,7 +70,12 @@ class SaveClip:
         ask.set_response_appearance("save", Adw.ResponseAppearance.SUGGESTED)
         ask.set_default_response("save")
         ask.set_close_response("no")
-        ask.choose(w, None, lambda d, res: d.choose_finish(res) == "save" and self.ask_name())
+        ask.choose(w, None, lambda d, res: self.ask_name() if d.choose_finish(res) == "save" else self.drop())
+
+    def drop(self):
+        """The end: the callbacks of GTK refer back to this object, so Python never frees it; its big parts go here."""
+        self.scenes.clear()
+        self.chosen = self.job = None
 
     def scene(self, size, speed):
         w = self.w
@@ -95,8 +100,10 @@ class SaveClip:
         try:
             path = dialog.save_finish(result).get_path()
         except GLib.Error:   # cancelled
+            self.drop()
             return
         if not self.w.get_application():   # closed in the meantime
+            self.drop()
             return
         ending = os.path.splitext(path)[1].lower()
         try:
@@ -135,20 +142,22 @@ class SaveClip:
         self.bar.set_text(f"{int(part * 100)} %")
 
     def finish(self, cancel=False):
-        """The end, whichever way: the dialog goes and the window moves again."""
+        """The end of the work, whichever way: the dialog goes and the window moves again."""
         if self.w.saving is not self:
             return   # closing the dialog comes here once more
         self.w.saving = None
-        if cancel and self.job:
-            self.job.cancel()
         if self.awake:
             self.app.uninhibit(self.awake)
         self.dialog.force_close()
         self.w._animate_update()
+        if cancel:
+            self.job.cancel()
+            self.drop()
 
     def failed(self, error):
         self.finish()
         self.w.toast(_("Could not save the video: {error}").format(error=error))
+        self.drop()
 
     def done(self, video):
         self.finish()
@@ -161,3 +170,4 @@ class SaveClip:
         toast = Adw.Toast(title=_("Video saved"), button_label=_("Open"), timeout=8)
         toast.connect("button-clicked", lambda *_a: Gtk.FileLauncher(file=Gio.File.new_for_path(path)).launch(self.w, None, None))
         self.w.toasts.add_toast(toast)
+        self.drop()
