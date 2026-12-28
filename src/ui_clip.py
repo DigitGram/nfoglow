@@ -116,6 +116,9 @@ class SaveClip:
         if not self.w.get_application():   # closed in the meantime
             self.drop()
             return
+        if path is None:   # a network folder
+            self.ask_again(_("NfoGlow cannot write to this location. Choose a folder on this computer."))
+            return
         base, ending = os.path.splitext(path)
         endings = " / ".join(self.formats)
         try:

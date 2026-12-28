@@ -1102,3 +1102,7 @@ msgstr ""
 #: src/ui_clip.py
 msgid "Choose a name ending in {ending}."
 msgstr "Wähle einen Namen mit der Endung {ending}."
+
+#: src/ui_clip.py
+msgid "NfoGlow cannot write to this location. Choose a folder on this computer."
+msgstr "NfoGlow kann an diesem Ort nicht speichern. Wähle einen Ordner auf diesem Computer."

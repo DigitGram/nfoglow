@@ -515,6 +515,11 @@ class Smoke(ui_app.App):
                     if w.saving or Path(out, name).exists():
                         raise AssertionError(f"{name} does not say what is in the file")
                     question(ending)
+                remote = mock.Mock(**{"get_path.return_value": None})   # e.g. an sftp:// folder
+                dialogs.save_finish.return_value = remote
+                saver.named(dialogs, None)
+                if w.saving:
+                    raise AssertionError("a file without a path cannot be written")
                 answer(saver, None)
                 freed(saver)
 

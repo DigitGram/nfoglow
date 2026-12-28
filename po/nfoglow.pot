@@ -112,6 +112,10 @@ msgid "Length"
 msgstr ""
 
 #: src/ui_clip.py
+msgid "NfoGlow cannot write to this location. Choose a folder on this computer."
+msgstr ""
+
+#: src/ui_clip.py
 msgid "Video saved"
 msgstr ""
 
