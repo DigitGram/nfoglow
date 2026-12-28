@@ -106,8 +106,7 @@ class SaveClip:
     # ------------------------------------------------------------ the name of the file
 
     def ask_name(self):
-        name = os.path.splitext(self.name.split(" › ")[-1])[0]
-        self.chooser = Gtk.FileDialog(initial_name=name + next(iter(self.formats)))
+        self.chooser = Gtk.FileDialog(initial_name=pages.export_name(self.name, next(iter(self.formats))))
         self.choose()
 
     def choose(self):

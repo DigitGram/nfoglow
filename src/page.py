@@ -76,6 +76,13 @@ def _check_target(path, source):
         raise WouldOverwrite(f"{path}: an export cannot replace an NFO, text or archive file; use a name ending in .png or .pdf")
 
 
+def export_name(name, ending):
+    """The name of an NFO with another ending. Only what follows is one: "Game.v1.2-GRP" has none."""
+    name = name.split(" › ")[-1]   # of an NFO in an archive
+    stem, old = os.path.splitext(name)
+    return (stem if old.lower() in (*NFO_SUFFIXES, *ARCHIVES, ".txt") else name) + ending
+
+
 def _save(path, data):
     """Write to a second file first, so that a full disk leaves an older picture as it was."""
     real = os.path.realpath(path)   # a symlink stays one

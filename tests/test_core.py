@@ -193,6 +193,12 @@ def test_export_never_replaces_an_nfo():
         assert len(os.listdir(d)) == 7   # no new.zip, no temporary file
 
 
+def test_an_export_keeps_the_dots_in_the_name_of_a_release():
+    for name, stem in (("a.nfo", "a"), ("Game.v1.2-GRP.NFO", "Game.v1.2-GRP"), ("Game.v1.2-GRP", "Game.v1.2-GRP"),
+                       ("Game.v1.zip › file_id.diz", "file_id"), ("readme.txt", "readme"), ("README", "README")):
+        assert pages.export_name(name, ".png") == stem + ".png"
+
+
 def test_failed_export_keeps_the_old_picture():
     import os
     from unittest import mock

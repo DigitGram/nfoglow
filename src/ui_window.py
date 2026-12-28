@@ -16,7 +16,7 @@ import music  # noqa: E402
 import overlays  # noqa: E402
 from decode import BROWSE_SUFFIXES, read_member, real_path  # noqa: E402
 from i18n import N_, _  # noqa: E402
-from page import Page, TooBig, WouldOverwrite, fill  # noqa: E402
+from page import Page, TooBig, WouldOverwrite, export_name, fill  # noqa: E402
 from ui_common import ENCODINGS, FILE_ACTIONS, LOOK_CHOICES, LOOK_SHARED, OPENINGS, SCROLL_ROWS, ZOOM_STEPS  # noqa: E402
 from ui_sidebar import EffectsSidebar  # noqa: E402
 from ui_view import View  # noqa: E402
@@ -529,8 +529,7 @@ class Window(EffectsSidebar, Adw.ApplicationWindow):
             self.load(path)
 
     def export(self, suffix):
-        name = os.path.splitext(self.name.split(" › ")[-1])[0] + suffix
-        Gtk.FileDialog(initial_name=name).save(self, None, self._saved)
+        Gtk.FileDialog(initial_name=export_name(self.name, suffix)).save(self, None, self._saved)
 
     def _saved(self, dialog, result):
         try:
